@@ -4,6 +4,7 @@ const {
   withAppBuildGradle,
   withAndroidManifest,
   withDangerousMod,
+  withGradleProperties,
   AndroidConfig,
 } = require('expo/config-plugins');
 
@@ -59,6 +60,22 @@ const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
 `;
 
 const withReleaseSigningAndUpdater = (config) => {
+  config = withGradleProperties(config, (cfg) => {
+    const upsertProp = (key, value) => {
+      const existing = cfg.modResults.find(
+        (item) => item.type === 'property' && item.key === key
+      );
+      if (existing) {
+        existing.value = value;
+      } else {
+        cfg.modResults.push({ type: 'property', key, value });
+      }
+    };
+    upsertProp('org.gradle.jvmargs', '-Xmx3584m -XX:MaxMetaspaceSize=1024m');
+    upsertProp('org.gradle.workers.max', '2');
+    return cfg;
+  });
+
   config = withAppBuildGradle(config, (cfg) => {
     if (cfg.modResults.language === 'groovy') {
       cfg.modResults.contents = addReleaseSigningToBuildGradle(cfg.modResults.contents);

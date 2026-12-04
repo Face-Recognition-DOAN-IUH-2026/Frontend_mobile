@@ -112,10 +112,11 @@ jobs:
         env:
           TS_KEYSTORE_PASS: ${{ secrets.TS_KEYSTORE_PASS }}
           TS_KEY_PASS: ${{ secrets.TS_KEY_PASS }}
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3584m -XX:MaxMetaspaceSize=1024m"
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon --max-workers=2
 
       - name: Package APK & Generate latest_android.json
         id: pkg
