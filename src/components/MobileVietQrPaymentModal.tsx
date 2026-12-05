@@ -345,17 +345,19 @@ export default function MobileVietQrPaymentModal({
                   </Button>
                 </View>
 
-                <Button
-                  mode="text"
-                  icon="play-circle-outline"
-                  onPress={handleSimulatePayment}
-                  loading={simulating}
-                  disabled={simulating}
-                  style={styles.demoBtn}
-                  labelStyle={{ fontSize: 11, color: theme.colors.onSurfaceVariant }}
-                >
-                  {simulating ? 'Đang xử lý...' : 'Demo: Giả lập đã chuyển khoản'}
-                </Button>
+                {process.env.EXPO_PUBLIC_ENABLE_PAYMENT_DEMO === 'true' && (
+                  <Button
+                    mode="text"
+                    icon="play-circle-outline"
+                    onPress={handleSimulatePayment}
+                    loading={simulating}
+                    disabled={simulating}
+                    style={styles.demoBtn}
+                    labelStyle={{ fontSize: 11, color: theme.colors.onSurfaceVariant }}
+                  >
+                    {simulating ? 'Đang xử lý...' : 'Demo: Giả lập đã chuyển khoản'}
+                  </Button>
+                )}
               </View>
             )}
           </ScrollView>
