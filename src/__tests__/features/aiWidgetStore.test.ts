@@ -37,7 +37,7 @@ async function runStream(
   const snapshots: string[] = [];
 
   streamMock.mockImplementation(
-    (_message: any, _audio: any, _sessionId: any, onChunk: (c: CompanionChunk) => void) => {
+    (_message: any, _sessionId: any, onChunk: (c: CompanionChunk) => void) => {
       for (const chunk of chunks) {
         onChunk(
           chunk.type === 'companion_done'

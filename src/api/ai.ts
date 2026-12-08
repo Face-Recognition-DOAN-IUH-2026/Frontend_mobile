@@ -107,8 +107,7 @@ export const aiApi = {
    * incremental SSE chunks without any extra dependency. (P1-3 fix)
    */
   streamCompanionChat(
-    message: string | undefined,
-    audioBase64: string | undefined,
+    message: string,
     sessionId: string | undefined,
     onChunk: (chunk: CompanionChunk) => void,
     onError?: (error: Error) => void,
@@ -116,9 +115,7 @@ export const aiApi = {
     return new Promise(async (resolve) => {
       const token = await getAccessToken();
 
-      const body: Record<string, any> = {};
-      if (message) body.message = message;
-      if (audioBase64) body.audioBase64 = audioBase64;
+      const body: Record<string, any> = { message };
       if (sessionId) body.sessionId = sessionId;
 
       const xhr = new XMLHttpRequest();
