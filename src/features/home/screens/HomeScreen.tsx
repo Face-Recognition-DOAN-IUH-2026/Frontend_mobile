@@ -128,40 +128,34 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   }, [todayAssignments]);
 
   const staffActions: StaffAction[] = [
-    {
-      title: 'Trả sách',
-      description: 'Nhập MSSV, xem sách đang mượn và xác nhận trả.',
-      icon: 'barcode-scan',
-      route: 'StaffReturn',
-      gradient: GRADIENTS.emerald,
-    },
-    {
-      title: 'Tạo phiếu mượn',
-      description: 'Quét thẻ sinh viên và sách để tạo phiếu mượn mới.',
-      icon: 'book-plus-multiple',
-      route: 'StaffBorrow',
-      gradient: GRADIENTS.navy,
-    },
-    {
-      title: 'Nhập sách',
-      description: 'Quét ISBN và nhập sách mới vào thư viện.',
-      icon: 'package-variant-closed',
-      route: 'ImportBooks',
-      gradient: GRADIENTS.amber,
-    },
+    // [HIDDEN] Tạm ẩn các chức năng mượn/trả/nhập sách của Staff/Admin trên Mobile
+    // {
+    //   title: 'Trả sách',
+    //   description: 'Nhập MSSV, xem sách đang mượn và xác nhận trả.',
+    //   icon: 'barcode-scan',
+    //   route: 'StaffReturn',
+    //   gradient: GRADIENTS.emerald,
+    // },
+    // {
+    //   title: 'Tạo phiếu mượn',
+    //   description: 'Quét thẻ sinh viên và sách để tạo phiếu mượn mới.',
+    //   icon: 'book-plus-multiple',
+    //   route: 'StaffBorrow',
+    //   gradient: GRADIENTS.navy,
+    // },
+    // {
+    //   title: 'Nhập sách',
+    //   description: 'Quét ISBN và nhập sách mới vào thư viện.',
+    //   icon: 'package-variant-closed',
+    //   route: 'ImportBooks',
+    //   gradient: GRADIENTS.amber,
+    // },
     {
       title: 'Lịch trực',
       description: 'Xem ca làm việc và lịch trực của bạn.',
       icon: 'calendar-clock',
       route: 'Schedule',
       gradient: GRADIENTS.steel,
-    },
-    {
-      title: 'AI Health',
-      description: 'Xem báo cáo sức khỏe hệ thống và phân tích dữ liệu AI.',
-      icon: 'chart-line',
-      route: 'AIHealth',
-      gradient: GRADIENTS.navyLight,
     },
     {
       title: 'Tham quan 3D',
@@ -214,6 +208,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           >
             {isStaffScanner ? (
               <>
+                {/* [HIDDEN] Tạm ẩn nút Trả sách / Mượn sách / Nhập sách của Staff/Admin trên Mobile
                 <QuickActionButton
                   label="Trả sách"
                   icon="barcode-scan"
@@ -232,17 +227,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   color={GRADIENTS.amber[0]}
                   onPress={() => navigation.navigate('ImportBooks')}
                 />
+                */}
                 <QuickActionButton
                   label="Lịch trực"
                   icon="calendar-clock"
                   color={GRADIENTS.steel[0]}
                   onPress={() => navigation.navigate('Schedule')}
-                />
-                <QuickActionButton
-                  label="AI Health"
-                  icon="chart-line"
-                  color={GRADIENTS.navyLight[0]}
-                  onPress={() => navigation.navigate('AIHealth')}
                 />
                 <QuickActionButton
                   label="Hỏi AI"
