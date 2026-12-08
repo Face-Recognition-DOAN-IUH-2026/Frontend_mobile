@@ -16,7 +16,6 @@ interface AIWidgetStore {
   chatSessionId?: string;
 
   companionState: CompanionState;
-  isVoiceActive: boolean;
   visemeData: VisemeData[];
   audioQueue: string[];
   currentAudio: string | null;
@@ -28,9 +27,7 @@ interface AIWidgetStore {
   setActiveTab: (tab: 'score' | 'chat' | 'actions') => void;
   updateSummary: (summary: AICommandCenterSummary) => void;
   sendMessage: (message: string) => Promise<void>;
-  sendVoiceMessage: (audioBase64: string) => Promise<void>;
   setCompanionState: (state: CompanionState) => void;
-  setVoiceActive: (active: boolean) => void;
   setVisemeData: (visemes: VisemeData[]) => void;
   setCurrentAudio: (audio: string | null) => void;
   clearMessages: () => void;
@@ -57,7 +54,6 @@ export const useAIWidgetStore = create<AIWidgetStore>()(
       chatSessionId: undefined,
 
       companionState: 'idle',
-      isVoiceActive: false,
       visemeData: [],
       audioQueue: [],
       currentAudio: null,
@@ -72,7 +68,6 @@ export const useAIWidgetStore = create<AIWidgetStore>()(
       updateSummary: (summary) => set({ lastSummary: summary }),
 
       setCompanionState: (state) => set({ companionState: state }),
-      setVoiceActive: (active) => set({ isVoiceActive: active }),
       setVisemeData: (visemes) => set({ visemeData: visemes }),
       setCurrentAudio: (audio) => set({ currentAudio: audio }),
 
@@ -123,7 +118,6 @@ export const useAIWidgetStore = create<AIWidgetStore>()(
 
           await aiApi.streamCompanionChat(
             message,
-            undefined,
             chatSessionId,
             (chunk: CompanionChunk) => {
               if (generation !== getSessionGeneration()) return;
@@ -149,93 +143,6 @@ export const useAIWidgetStore = create<AIWidgetStore>()(
           );
         } catch {
           if (generation !== getSessionGeneration()) return;
-          const errorMessage: AIMessage = {
-            id: `error-${Date.now()}`,
-            role: 'assistant',
-            content: 'Xin lỗi, đã xảy ra lỗi khi kết nối AI. Vui lòng thử lại.',
-            timestamp: new Date(),
-          };
-
-          set((state) => ({
-            messages: [...state.messages, errorMessage],
-            isLoadingChat: false,
-            companionState: 'error',
-          }));
-        }
-      },
-
-      sendVoiceMessage: async (audioBase64: string) => {
-        const generation = getSessionGeneration();
-        const userMessage: AIMessage = {
-          id: `user-${Date.now()}`,
-          role: 'user',
-          content: '[Voice message]',
-          timestamp: new Date(),
-        };
-
-        set((state) => ({
-          messages: [...state.messages, userMessage],
-          isLoadingChat: true,
-          companionState: 'listening',
-        }));
-
-        try {
-          const { chatSessionId } = get();
-
-          const handleChunk = createCompanionChunkHandler({
-            onTextChange: (content) =>
-              set((state) => ({
-                messages: [
-                  ...state.messages.filter((m) => m.id !== 'streaming'),
-                  {
-                    id: 'streaming',
-                    role: 'assistant',
-                    content,
-                    timestamp: new Date(),
-                  },
-                ],
-              })),
-            onAudio: (chunk) =>
-              set({ currentAudio: chunk.data.audioBase64, companionState: 'speaking' }),
-            onViseme: (chunk) => set({ visemeData: chunk.data.visemes }),
-            onDone: (sessionId) =>
-              set((state) => ({
-                messages: state.messages.map((m) =>
-                  m.id === 'streaming' ? { ...m, id: `assistant-${Date.now()}` } : m
-                ),
-                isLoadingChat: false,
-                companionState: 'idle',
-                chatSessionId: sessionId || state.chatSessionId,
-              })),
-          });
-
-          await aiApi.streamCompanionChat(
-            undefined,
-            audioBase64,
-            chatSessionId,
-            (chunk: CompanionChunk) => {
-              if (generation !== getSessionGeneration()) return;
-              handleChunk(chunk);
-            },
-            (error) => {
-              if (generation !== getSessionGeneration()) return;
-              console.error('Companion stream error:', error);
-              set((state) => ({
-                messages: [
-                  ...state.messages,
-                  {
-                    id: `error-${Date.now()}`,
-                    role: 'assistant',
-                    content: 'Xin lỗi, đã xảy ra lỗi khi kết nối AI. Vui lòng thử lại.',
-                    timestamp: new Date(),
-                  },
-                ],
-                isLoadingChat: false,
-                companionState: 'error',
-              }));
-            },
-          );
-        } catch {
           const errorMessage: AIMessage = {
             id: `error-${Date.now()}`,
             role: 'assistant',
