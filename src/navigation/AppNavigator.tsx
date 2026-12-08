@@ -33,7 +33,6 @@ import MyReservationsScreen from '../features/library/screens/MyReservationsScre
 import BookCatalogScreen from '../features/book/screens/BookCatalogScreen';
 import EditProfileScreen from '../features/profile/screens/EditProfileScreen';
 import LibraryTourScreen from '../features/library/screens/LibraryTourScreen';
-import EmergencyFireAlertModal from '../components/EmergencyFireAlertModal';
 
 import { isStaffRole, isPatronRole } from './roleGuard';
 import { AuthStackParamList, PatronStackParamList, StaffStackParamList, PatronTabParamList, StaffTabParamList } from './types';
@@ -472,7 +471,6 @@ function StaffStackNavigator() {
 export default function AppNavigator() {
   const theme = useTheme();
   const { isAuthenticated, isLoading, user, mustChangePassword } = useAuth();
-  const { activeHazard, dismissHazard } = useNotification();
 
   const navigationTheme = useMemo(() => {
     const base = theme.dark ? NavigationDarkTheme : NavigationDefaultTheme;
@@ -498,31 +496,23 @@ export default function AppNavigator() {
   const isStaff = isStaffRole(user?.role);
 
   return (
-    <>
-      <NavigationContainer ref={navigationRef} theme={navigationTheme}>
-        <RootStack.Navigator screenOptions={{ headerShown: false }}>
-          {!isAuthenticated ? (
-            <RootStack.Screen name="Auth" component={AuthNavigator} />
-          ) : mustChangePassword ? (
-            <RootStack.Screen
-              name="ForceChangePassword"
-              component={ChangePasswordScreen}
-              options={{ gestureEnabled: false }}
-            />
-          ) : isStaff ? (
-            <RootStack.Screen name="Staff" component={StaffStackNavigator} />
-          ) : (
-            <RootStack.Screen name="Patron" component={PatronStackNavigator} />
-          )}
-        </RootStack.Navigator>
-      </NavigationContainer>
-      <EmergencyFireAlertModal
-        visible={!!activeHazard}
-        hazard={activeHazard}
-        isStaff={isStaff}
-        onDismiss={dismissHazard}
-      />
-    </>
+    <NavigationContainer ref={navigationRef} theme={navigationTheme}>
+      <RootStack.Navigator screenOptions={{ headerShown: false }}>
+        {!isAuthenticated ? (
+          <RootStack.Screen name="Auth" component={AuthNavigator} />
+        ) : mustChangePassword ? (
+          <RootStack.Screen
+            name="ForceChangePassword"
+            component={ChangePasswordScreen}
+            options={{ gestureEnabled: false }}
+          />
+        ) : isStaff ? (
+          <RootStack.Screen name="Staff" component={StaffStackNavigator} />
+        ) : (
+          <RootStack.Screen name="Patron" component={PatronStackNavigator} />
+        )}
+      </RootStack.Navigator>
+    </NavigationContainer>
   );
 }
 
