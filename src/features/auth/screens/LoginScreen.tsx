@@ -375,10 +375,6 @@ function createStyles(theme: AppTheme) {
       borderRadius: 12,
       borderColor: theme.colors.outline,
     },
-    registerLabel: {
-      fontSize: 14,
-      fontWeight: '600',
-    },
     patronNoticeBox: {
       backgroundColor: theme.colors.surfaceVariant || 'rgba(0,0,0,0.04)',
       padding: 12,
