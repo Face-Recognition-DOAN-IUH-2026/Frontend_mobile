@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { AppState, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import {
   Button,
   Dialog,
@@ -37,30 +37,41 @@ export default function UpdateDialog({ silent = true }: UpdateDialogProps) {
   });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [needsUnknownSourcePermission, setNeedsUnknownSourcePermission] = useState(false);
+  const dismissedVersionRef = useRef<string | null>(null);
+  const lastCheckRef = useRef<number>(0);
+
+  const runUpdateCheck = useCallback(async (force = false) => {
+    if (Platform.OS !== 'android') return;
+    const now = Date.now();
+    if (!force && now - lastCheckRef.current < 60_000) return;
+    lastCheckRef.current = now;
+    try {
+      const res = await checkForAndroidUpdate();
+      if (res.hasUpdate && res.manifest && dismissedVersionRef.current !== res.manifest.version) {
+        setCurrentVersion(res.currentVersion);
+        setManifest(res.manifest);
+        setVisible(true);
+      }
+    } catch (err) {
+      if (!silent) {
+        setErrorMsg(err instanceof Error ? err.message : 'Không thể kiểm tra cập nhật.');
+      }
+    }
+  }, [silent]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
+    void runUpdateCheck(true);
 
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await checkForAndroidUpdate();
-        if (!cancelled && res.hasUpdate && res.manifest) {
-          setCurrentVersion(res.currentVersion);
-          setManifest(res.manifest);
-          setVisible(true);
-        }
-      } catch (err) {
-        if (!silent) {
-          setErrorMsg(err instanceof Error ? err.message : 'Không thể kiểm tra cập nhật.');
-        }
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void runUpdateCheck(false);
       }
-    })();
-
+    });
     return () => {
-      cancelled = true;
+      sub.remove();
     };
-  }, [silent]);
+  }, [runUpdateCheck]);
 
   const handleInstall = useCallback(async () => {
     if (!manifest || downloading) return;
@@ -90,8 +101,11 @@ export default function UpdateDialog({ silent = true }: UpdateDialogProps) {
 
   const handleDismiss = useCallback(() => {
     if (manifest?.force_update || downloading) return;
+    if (manifest?.version) {
+      dismissedVersionRef.current = manifest.version;
+    }
     setVisible(false);
-  }, [manifest?.force_update, downloading]);
+  }, [manifest?.force_update, manifest?.version, downloading]);
 
   if (!manifest) return null;
 
