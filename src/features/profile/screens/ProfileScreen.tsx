@@ -417,10 +417,22 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
               <>
                 <List.Item
                   title="Trạng thái thẻ"
-                  description={patron.status === 'active' ? 'Đang hoạt động' : patron.status === 'inactive' ? 'Ngừng hoạt động' : patron.status === 'expired' ? 'Đã hết hạn' : patron.status}
+                  description={
+                    patron.status === 'active'
+                      ? 'Đang hoạt động'
+                      : patron.status === 'suspended'
+                        ? (patron.suspended_reason || patron.suspendedReason
+                            ? `Đang bị khóa (${patron.suspended_reason || patron.suspendedReason})`
+                            : 'Đang bị khóa')
+                        : patron.status === 'inactive'
+                          ? 'Ngừng hoạt động'
+                          : patron.status === 'expired'
+                            ? 'Đã hết hạn'
+                            : patron.status
+                  }
                   titleStyle={styles.itemTitle}
                   descriptionStyle={[styles.itemDescription, { color: patron.status === 'active' ? theme.colors.custom.success : theme.colors.error }]}
-                  left={(props) => <List.Icon {...props} icon={patron.status === 'active' ? 'check-circle' : 'alert-circle'} color={patron.status === 'active' ? theme.colors.custom.success : theme.colors.error} />}
+                  left={(props) => <List.Icon {...props} icon={patron.status === 'active' ? 'check-circle' : patron.status === 'suspended' ? 'lock' : 'alert-circle'} color={patron.status === 'active' ? theme.colors.custom.success : theme.colors.error} />}
                 />
                 <Divider style={styles.divider} />
               </>
