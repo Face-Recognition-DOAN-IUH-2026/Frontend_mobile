@@ -46,6 +46,9 @@ export interface Patron {
   student_code?: string;
   password_auto_generated?: boolean;
   role?: string;
+  status?: string;
+  suspendedReason?: string | null;
+  suspended_reason?: string | null;
 }
 
 interface AuthContextType {
