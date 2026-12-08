@@ -21,7 +21,6 @@ import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clear
 import { cancelPendingRequests } from '../api/client';
 import bus from '../lib/event-bus';
 import { getSessionGeneration, saveSessionTokens } from '../api/secureStorage';
-import { useAIWidgetStore } from '../features/ai/components/AIWidget/useAIWidgetStore';
 
 interface JwtPayload {
   sub?: string;
@@ -283,9 +282,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {}
     }
     cancelPendingRequests();
-    // Clear AI widget conversation from RAM so the next user on the same
-    // device does not see the previous session's history. (P1-2)
-    useAIWidgetStore.getState().clearMessages();
     await authApi.logout();
     queryClient.clear();
     setUser(null);

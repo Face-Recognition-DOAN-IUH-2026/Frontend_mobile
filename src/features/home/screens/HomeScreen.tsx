@@ -157,13 +157,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       gradient: GRADIENTS.steel,
     },
     {
-      title: 'AI Health',
-      description: 'Xem báo cáo sức khỏe hệ thống và phân tích dữ liệu AI.',
-      icon: 'chart-line',
-      route: 'AIHealth',
-      gradient: GRADIENTS.navyLight,
-    },
-    {
       title: 'Tham quan 3D',
       description: 'Khám phá không gian thư viện thực tế ảo 360 độ.',
       icon: 'compass-outline',
@@ -237,12 +230,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   icon="calendar-clock"
                   color={GRADIENTS.steel[0]}
                   onPress={() => navigation.navigate('Schedule')}
-                />
-                <QuickActionButton
-                  label="AI Health"
-                  icon="chart-line"
-                  color={GRADIENTS.navyLight[0]}
-                  onPress={() => navigation.navigate('AIHealth')}
                 />
                 <QuickActionButton
                   label="Hỏi AI"

@@ -26,7 +26,6 @@ import ReturnScreen from '../features/borrow/screens/ReturnScreen';
 import ScheduleScreen from '../features/schedule/screens/ScheduleScreen';
 import StaffBorrowScreen from '../features/borrow/screens/StaffBorrowScreen';
 import AIChatScreen from '../features/ai/screens/AIChatScreen';
-import AIHealthScreen from '../features/ai/screens/AIHealthScreen';
 import KnowledgeBaseScreen from '../features/ai/screens/KnowledgeBaseScreen';
 import BookRecommendationsScreen from '../features/book/screens/BookRecommendationsScreen';
 import MyReservationsScreen from '../features/library/screens/MyReservationsScreen';
@@ -413,11 +412,6 @@ function StaffStackNavigator() {
         name="ImportBooks"
         component={ImportBooksScreen}
         options={{ title: 'Nhập sách từ ISBN', presentation: 'card' }}
-      />
-      <StaffStack.Screen
-        name="AIHealth"
-        component={AIHealthScreen}
-        options={{ title: 'AI Command Center', presentation: 'card' }}
       />
       <StaffStack.Screen
         name="AIChat"

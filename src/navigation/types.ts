@@ -42,7 +42,6 @@ export type StaffStackParamList = {
   FaceCamera: undefined;
   ChangePassword: undefined;
   ImportBooks: undefined;
-  AIHealth: undefined;
   AIChat: undefined;
   KnowledgeBase: undefined;
   Notifications: undefined;
