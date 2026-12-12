@@ -16,6 +16,7 @@ jest.mock('../../../api/schedule', () => ({
     getMySchedules: jest.fn(),
     checkIn: jest.fn(),
     checkOut: jest.fn(),
+    requestManualCheckIn: jest.fn(),
   },
 }));
 
