@@ -42,7 +42,7 @@ export const borrowApi = {
   },
 
   returnBook: async (barcode: string, note?: string): Promise<ReturnResponse> => {
-    const response = await api.post<ReturnResponse>('/borrow/staff-return', { barcode, note });
+    const response = await api.post<ReturnResponse>('/borrow/return', { barcode, note });
     return response.data;
   },
 

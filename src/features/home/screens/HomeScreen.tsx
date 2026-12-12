@@ -128,21 +128,21 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   }, [todayAssignments]);
 
   const staffActions: StaffAction[] = [
-    // [HIDDEN] Tạm ẩn các chức năng mượn/trả/nhập sách của Staff/Admin trên Mobile
-    // {
-    //   title: 'Trả sách',
-    //   description: 'Nhập MSSV, xem sách đang mượn và xác nhận trả.',
-    //   icon: 'barcode-scan',
-    //   route: 'StaffReturn',
-    //   gradient: GRADIENTS.emerald,
-    // },
-    // {
-    //   title: 'Tạo phiếu mượn',
-    //   description: 'Quét thẻ sinh viên và sách để tạo phiếu mượn mới.',
-    //   icon: 'book-plus-multiple',
-    //   route: 'StaffBorrow',
-    //   gradient: GRADIENTS.navy,
-    // },
+    {
+      title: 'Trả sách',
+      description: 'Nhập MSSV, xem sách đang mượn và xác nhận trả (yêu cầu đã quét mặt vào cổng).',
+      icon: 'barcode-scan',
+      route: 'StaffReturn',
+      gradient: GRADIENTS.emerald,
+    },
+    {
+      title: 'Tạo phiếu mượn',
+      description: 'Quét thẻ sinh viên và sách để tạo phiếu mượn mới (yêu cầu đã quét mặt vào cổng).',
+      icon: 'book-plus-multiple',
+      route: 'StaffBorrow',
+      gradient: GRADIENTS.navy,
+    },
+    // [HIDDEN] Tạm ẩn Nhập sách của Staff/Admin trên Mobile
     // {
     //   title: 'Nhập sách',
     //   description: 'Quét ISBN và nhập sách mới vào thư viện.',
@@ -208,7 +208,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           >
             {isStaffScanner ? (
               <>
-                {/* [HIDDEN] Tạm ẩn nút Trả sách / Mượn sách / Nhập sách của Staff/Admin trên Mobile
                 <QuickActionButton
                   label="Trả sách"
                   icon="barcode-scan"
@@ -221,6 +220,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   color={GRADIENTS.navy[0]}
                   onPress={() => navigation.navigate('StaffBorrow')}
                 />
+                {/* [HIDDEN] Tạm ẩn Nhập sách của Staff/Admin trên Mobile
                 <QuickActionButton
                   label="Nhập sách"
                   icon="package-variant-closed"
