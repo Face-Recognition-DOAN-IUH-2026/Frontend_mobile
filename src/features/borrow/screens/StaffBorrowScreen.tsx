@@ -11,6 +11,7 @@ import { devError } from '../../../utils/logger';
 import { GradientHeader, SectionCard, StatCard, EmptyState, GRADIENTS } from '../../../theme/MobileDesignSystem';
 import { NoticeSnackbar } from '../../../components/NoticeSnackbar';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
+import { OperatorPresenceGate } from '../../../components/OperatorPresenceGate';
 import { triggerHaptic } from '../../../utils/haptics';
 
 import { CONDITION_LABELS } from '../../../constants/copy';
@@ -280,6 +281,16 @@ export default function StaffBorrowScreen() {
     setError(null);
     try {
       const data = await borrowApi.getActiveBorrowsByStudentCode(patronCode.trim());
+      if (data.inside === false) {
+        triggerHaptic.warning();
+        setError('Độc giả chưa có mặt trong thư viện. Vui lòng yêu cầu độc giả quét khuôn mặt tại cổng vào trước khi mượn sách.');
+        setPatronId(null);
+        setPatronName('');
+        setActiveCount(0);
+        setOverdueCount(0);
+        setActiveRecords([]);
+        return;
+      }
       if (data.patron) {
         setPatronId(data.patron.id);
         setPatronName(data.patron.full_name || data.patron.student_code);
@@ -404,6 +415,7 @@ export default function StaffBorrowScreen() {
   }
 
   return (
+    <OperatorPresenceGate>
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <GradientHeader
         title="Mượn sách"
@@ -705,6 +717,7 @@ export default function StaffBorrowScreen() {
         bottomOffset={70}
       />
     </SafeAreaView>
+    </OperatorPresenceGate>
   );
 }
 
@@ -718,7 +731,7 @@ function createStyles(theme: AppTheme) {
     patronRow: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12 },
     patronField: { flex: 1, backgroundColor: 'transparent' },
     inputOutline: { borderRadius: 10, borderColor: c.outlineVariant },
-    lookupButton: { borderRadius: 10, height: 44 },
+    lookupButton: { borderRadius: 10, minHeight: 44, justifyContent: 'center' },
     errorBox: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -826,7 +839,8 @@ function createStyles(theme: AppTheme) {
     },
     manualLookupButton: {
       borderRadius: 10,
-      height: 40,
+      minHeight: 40,
+      justifyContent: 'center',
     },
     listSection: { flex: 1, marginHorizontal: 16 },
     list: { flex: 1 },
@@ -834,10 +848,10 @@ function createStyles(theme: AppTheme) {
     itemRow: { flexDirection: 'row', alignItems: 'center', padding: 12 },
     itemCoverWrap: { width: 44, height: 60, borderRadius: 8, backgroundColor: c.primaryContainer, justifyContent: 'center', alignItems: 'center' },
     itemCoverPlaceholder: { width: 44, height: 60, borderRadius: 8, backgroundColor: c.surfaceVariant, justifyContent: 'center', alignItems: 'center' },
-    itemInfo: { flex: 1, marginLeft: 12 },
-    itemTitle: { fontSize: 14, fontWeight: '600', color: c.onSurface },
-    itemAuthor: { fontSize: 12, color: c.onSurfaceVariant, marginTop: 2 },
-    itemIsbn: { fontSize: 11, color: c.primary, fontFamily: 'monospace' },
+    itemInfo: { flex: 1, minWidth: 0, marginLeft: 12 },
+    itemTitle: { fontSize: 14, fontWeight: '600', color: c.onSurface, flexShrink: 1 },
+    itemAuthor: { fontSize: 12, color: c.onSurfaceVariant, marginTop: 2, flexShrink: 1 },
+    itemIsbn: { fontSize: 11, color: c.primary, fontFamily: 'monospace', flexShrink: 1 },
     copyRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, flexWrap: 'wrap' },
     copyConditionTag: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: c.surfaceVariant },
     copyConditionText: { fontSize: 10, fontWeight: '600', color: c.primary },

@@ -517,19 +517,7 @@ export default function AIChatScreen({ navigation, route }: AIChatScreenProps) {
                 );
               })}
             </ScrollView>
-            {user?.role === 'admin' && (
-              <Button
-                mode="contained"
-                icon="book-open-page-variant"
-                onPress={() => {
-                  setToolsModalVisible(false);
-                  navigation.navigate('KnowledgeBase');
-                }}
-                style={{ margin: 16 }}
-              >
-                Quản lý Knowledge Base (RAG)
-              </Button>
-            )}
+            {/* [HIDDEN] Đã ẩn trang quản lý Knowledge Base (RAG) của Admin trên Mobile */}
           </Modal>
         </Portal>
       </KeyboardAvoidingView>

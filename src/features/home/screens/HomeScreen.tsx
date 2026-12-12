@@ -153,14 +153,14 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const staffActions: StaffAction[] = [
     {
       title: 'Trả sách',
-      description: 'Nhập MSSV, xem sách đang mượn và xác nhận trả (yêu cầu đã quét mặt vào cổng).',
+      description: 'Quét mã trả sách tại quầy.',
       icon: 'barcode-scan',
       route: 'StaffReturn',
       gradient: GRADIENTS.emerald,
     },
     {
       title: 'Tạo phiếu mượn',
-      description: 'Quét thẻ sinh viên và sách để tạo phiếu mượn mới (yêu cầu đã quét mặt vào cổng).',
+      description: 'Lập phiếu mượn mới cho độc giả.',
       icon: 'book-plus-multiple',
       route: 'StaffBorrow',
       gradient: GRADIENTS.navy,
@@ -431,10 +431,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   <View style={[styles.staffIcon, { backgroundColor: action.gradient[0] + '18' }]}>
                     <MaterialCommunityIcons name={action.icon as any} size={22} color={action.gradient[0]} />
                   </View>
-                  <Text variant="titleSmall" style={styles.staffCardTitle} numberOfLines={1}>
+                  <Text variant="titleSmall" style={styles.staffCardTitle} numberOfLines={2}>
                     {action.title}
                   </Text>
-                  <Text variant="bodySmall" style={styles.staffCardDesc} numberOfLines={2}>
+                  <Text variant="bodySmall" style={styles.staffCardDesc} numberOfLines={3}>
                     {action.description}
                   </Text>
                 </View>
@@ -593,7 +593,9 @@ function createStyles(theme: AppTheme) {
       gap: 12,
     },
     staffCard: {
-      width: '47.5%',
+      flexBasis: '47%',
+      flexGrow: 1,
+      minWidth: 145,
       borderRadius: 16,
       overflow: 'hidden',
       borderWidth: 0,
