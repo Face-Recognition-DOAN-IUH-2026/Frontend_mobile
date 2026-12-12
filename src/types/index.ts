@@ -107,6 +107,7 @@ export interface StaffPatronSummary {
 
 export interface StaffPatronActiveBorrowsResponse {
   patron: StaffPatronSummary;
+  inside?: boolean;
   records: BorrowRecord[];
   total: number;
   overdue_count: number;

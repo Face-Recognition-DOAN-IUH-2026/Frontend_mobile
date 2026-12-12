@@ -14,6 +14,7 @@ import {
 } from 'react-native-paper';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { NoticeSnackbar } from '../../../components/NoticeSnackbar';
+import { OperatorPresenceGate } from '../../../components/OperatorPresenceGate';
 import { borrowApi } from '../../../api/borrow';
 import { triggerHaptic } from '../../../utils/haptics';
 import { AppTheme } from '../../../theme/DarkTheme';
@@ -98,6 +99,9 @@ export default function ReturnScreen() {
     try {
       const result = await borrowApi.getActiveBorrowsByStudentCode(code);
       setStaffLookup(result);
+      if (result.inside === false) {
+        setSnackbar('Lưu ý: Độc giả này hiện chưa có mặt trong thư viện (trường hợp trả hộ / quên quét cổng).');
+      }
     } catch (err: any) {
       setStaffLookup(null);
       setError(extractLookupErrorMessage(err));
@@ -116,7 +120,8 @@ export default function ReturnScreen() {
     const results: ItemResult[] = [];
     for (const item of scannedReturns) {
       try {
-        await borrowApi.returnByPatron(code, item.isbn, item.condition || undefined);
+        const targetBarcode = item.record.copy?.barcode || item.isbn;
+        await borrowApi.returnBook(targetBarcode, item.condition || undefined);
         results.push({ isbn: item.isbn, title: item.record.book?.title || item.isbn, status: 'ok' });
       } catch (err) {
         results.push({ isbn: item.isbn, title: item.record.book?.title || item.isbn, status: 'fail', error: getErrorMessage(err) });
@@ -367,6 +372,7 @@ export default function ReturnScreen() {
   };
 
   return (
+    <OperatorPresenceGate>
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <GradientHeader
@@ -511,6 +517,7 @@ export default function ReturnScreen() {
         onDismiss={() => { setSnackbar(''); setScanToast(''); }}
       />
     </SafeAreaView>
+    </OperatorPresenceGate>
   );
 }
 
