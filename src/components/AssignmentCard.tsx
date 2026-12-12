@@ -25,6 +25,7 @@ interface AssignmentCardProps {
   item: StaffScheduleAssignment;
   onCheckIn: (id: string) => void;
   onCheckOut: (id: string) => void;
+  onManualCheckIn?: (id: string) => void;
   actionLoadingId: string | null;
   shiftLabel?: string;
   shiftTime?: string;
@@ -34,6 +35,7 @@ export default function AssignmentCard({
   item,
   onCheckIn,
   onCheckOut,
+  onManualCheckIn,
   actionLoadingId,
   shiftLabel,
   shiftTime,
@@ -55,11 +57,13 @@ export default function AssignmentCard({
   const withinCheckInWindow = checkInOpenAt === null ? true : nowMins >= checkInOpenAt;
 
   const isPendingManual = item.attendance?.status === 'pending_manual';
+  const isRejectedManual = item.attendance?.status === 'rejected_manual';
   const isCancelled = item.status === 'cancelled';
   const isCompleted = item.status === 'completed' || !!item.attendance?.checkOutAt;
 
   const canCheckIn = isToday && !item.attendance?.checkInAt && !isPendingManual && !isCancelled && !isCompleted && withinCheckInWindow;
   const canCheckOut = isToday && !!item.attendance?.checkInAt && !item.attendance?.checkOutAt && !isCancelled;
+  const canManualCheckIn = isToday && !item.attendance?.checkInAt && !isPendingManual && !isCancelled && !isCompleted;
   const checkInNotOpenYet = isToday && !item.attendance?.checkInAt && !isCancelled && !isCompleted && !isPendingManual && !withinCheckInWindow;
   const isPast = state === 'past';
 
@@ -128,6 +132,13 @@ export default function AssignmentCard({
           </View>
         )}
 
+        {isRejectedManual && (
+          <View style={[s.statusBadge, { backgroundColor: 'rgba(239, 68, 68, 0.12)' }]}>
+            <MaterialCommunityIcons name="close-circle-outline" size={16} color={c.error} />
+            <Text style={[s.statusBadgeText, { color: c.error }]}>Yêu cầu check-in thủ công bị từ chối</Text>
+          </View>
+        )}
+
         {checkInNotOpenYet && (
           <View style={[s.statusBadge, { backgroundColor: 'rgba(234, 179, 8, 0.12)' }]}>
             <MaterialCommunityIcons name="clock-alert-outline" size={16} color="#eab308" />
@@ -137,7 +148,7 @@ export default function AssignmentCard({
           </View>
         )}
 
-        {(canCheckIn || canCheckOut) && (
+        {(canCheckIn || canCheckOut || (canManualCheckIn && onManualCheckIn)) && (
           <View style={s.actionContainer}>
             {canCheckIn ? (
               <View style={s.actionRow}>
@@ -152,6 +163,22 @@ export default function AssignmentCard({
                   textColor="#fff"
                 >
                   Check-in khu vực
+                </Button>
+              </View>
+            ) : null}
+
+            {canManualCheckIn && onManualCheckIn ? (
+              <View style={s.actionRow}>
+                <Button
+                  mode="outlined"
+                  icon="hand-back-right-outline"
+                  compact
+                  onPress={() => onManualCheckIn(item.id)}
+                  style={[s.actionBtn, { borderColor: '#d97706' }]}
+                  labelStyle={[s.actionLabel, { color: '#d97706' }]}
+                  textColor="#d97706"
+                >
+                  Chấm công thủ công
                 </Button>
               </View>
             ) : null}

@@ -50,6 +50,11 @@ export const scheduleApi = {
     return response.data;
   },
 
+  requestManualCheckIn: async (assignmentId: string, note: string): Promise<unknown> => {
+    const response = await api.post('/schedules/attendance/manual-checkin', { assignmentId, note });
+    return response.data;
+  },
+
   deleteAssignment: async (id: string): Promise<{ deleted: boolean; id: string }> => {
     const response = await api.delete<{ deleted: boolean; id: string }>(`/schedules/assignments/${id}`);
     return response.data;

@@ -3,7 +3,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, Dimensions, FlatList, Modal, PanResponder, RefreshControl, ScrollView, SectionList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Text, useTheme } from 'react-native-paper';
+import { Button, Dialog, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import * as Location from 'expo-location';
 import { useQuery } from '@tanstack/react-query';
 import { scheduleApi } from '../../../api/schedule';
@@ -129,6 +129,30 @@ export default function ScheduleScreen() {
 
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [snackbar, setSnackbar] = useState('');
+  const [manualTargetId, setManualTargetId] = useState<string | null>(null);
+  const [manualNote, setManualNote] = useState('');
+  const [manualSubmitting, setManualSubmitting] = useState(false);
+
+  const openManualCheckIn = (id: string) => {
+    setManualTargetId(id);
+    setManualNote('');
+  };
+
+  const handleSubmitManualCheckIn = async () => {
+    if (!manualTargetId || !manualNote.trim()) return;
+    setManualSubmitting(true);
+    try {
+      await scheduleApi.requestManualCheckIn(manualTargetId, manualNote.trim());
+      setManualTargetId(null);
+      setManualNote('');
+      setSnackbar('Đã gửi yêu cầu chấm công thủ công. Chờ quản lý duyệt.');
+      await refetchSchedule();
+    } catch (err: any) {
+      setSnackbar(getErrorMessage(err, 'Gửi yêu cầu chấm công thủ công thất bại'));
+    } finally {
+      setManualSubmitting(false);
+    }
+  };
   const [viewMode, setViewMode] = useState<(typeof VIEW_MODES)[number]>('Ngày');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [pickerMonth, setPickerMonth] = useState(() => new Date().getMonth());
@@ -501,6 +525,7 @@ export default function ScheduleScreen() {
             item={item}
             onCheckIn={(id) => runAttendanceAction(id, 'check-in')}
             onCheckOut={(id) => runAttendanceAction(id, 'check-out')}
+            onManualCheckIn={openManualCheckIn}
             actionLoadingId={actionLoadingId}
             shiftLabel={item._shiftName}
             shiftTime={item._shiftTime}
@@ -542,6 +567,7 @@ export default function ScheduleScreen() {
             item={item}
             onCheckIn={(id) => runAttendanceAction(id, 'check-in')}
             onCheckOut={(id) => runAttendanceAction(id, 'check-out')}
+            onManualCheckIn={openManualCheckIn}
             actionLoadingId={actionLoadingId}
             shiftLabel={item._shiftName}
             shiftTime={item._shiftTime}
@@ -816,6 +842,41 @@ export default function ScheduleScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      {manualTargetId ? (
+        <Portal>
+          <Dialog visible={true} onDismiss={() => !manualSubmitting && setManualTargetId(null)}>
+            <Dialog.Title>Yêu cầu chấm công thủ công</Dialog.Title>
+            <Dialog.Content>
+              <Text variant="bodySmall" style={{ marginBottom: 12, color: c.onSurfaceVariant }}>
+                Dùng khi gặp lỗi GPS hoặc không thể check-in tự động.
+              </Text>
+              <TextInput
+                mode="outlined"
+                label="Lý do / ghi chú"
+                placeholder="VD: Điện thoại lỗi GPS, đang có mặt tại quầy..."
+                multiline
+                numberOfLines={3}
+                value={manualNote}
+                onChangeText={setManualNote}
+              />
+            </Dialog.Content>
+            <Dialog.Actions>
+              <Button onPress={() => setManualTargetId(null)} disabled={manualSubmitting}>
+                Hủy
+              </Button>
+              <Button
+                mode="contained"
+                onPress={handleSubmitManualCheckIn}
+                loading={manualSubmitting}
+                disabled={manualSubmitting || !manualNote.trim()}
+              >
+                Gửi yêu cầu
+              </Button>
+            </Dialog.Actions>
+          </Dialog>
+        </Portal>
+      ) : null}
 
       <NoticeSnackbar
         visible={!!snackbar}
