@@ -126,6 +126,17 @@ export const borrowApi = {
     return response.data;
   },
 
+  getMyOperatorPresence: async (): Promise<{
+    inside: boolean;
+    is_expired: boolean;
+    last_entry_at: string | null;
+    max_entry_hours: number;
+    message: string;
+  }> => {
+    const response = await api.get('/borrow/staff/my-presence');
+    return response.data;
+  },
+
   renewBorrow: async (borrowId: string): Promise<{ success: boolean; message: string; due_at?: string; renewal_count?: number }> => {
     const response = await api.post('/borrow/renew', { record_id: borrowId, borrow_id: borrowId });
     return response.data;
