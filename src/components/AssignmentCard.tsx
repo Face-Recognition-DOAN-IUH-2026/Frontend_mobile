@@ -63,7 +63,7 @@ export default function AssignmentCard({
 
   const canCheckIn = isToday && !item.attendance?.checkInAt && !isPendingManual && !isCancelled && !isCompleted && withinCheckInWindow;
   const canCheckOut = isToday && !!item.attendance?.checkInAt && !item.attendance?.checkOutAt && !isCancelled;
-  const canManualCheckIn = isToday && !item.attendance?.checkInAt && !isPendingManual && !isCancelled && !isCompleted;
+  const canManualCheckIn = canCheckIn;
   const checkInNotOpenYet = isToday && !item.attendance?.checkInAt && !isCancelled && !isCompleted && !isPendingManual && !withinCheckInWindow;
   const isPast = state === 'past';
 
