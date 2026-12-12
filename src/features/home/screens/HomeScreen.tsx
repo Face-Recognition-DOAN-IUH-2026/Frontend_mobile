@@ -117,6 +117,29 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     );
   };
 
+  const openWithPresenceCheck = async (route: string) => {
+    if (route !== 'StaffBorrow' && route !== 'StaffReturn') {
+      navigation.navigate(route);
+      return;
+    }
+    try {
+      const res = await borrowApi.getMyOperatorPresence();
+      if (!res.inside) {
+        triggerHaptic.warning();
+        Alert.alert(
+          'Chưa xác nhận có mặt trong thư viện',
+          res.message || 'Bạn phải có mặt trong thư viện (quét khuôn mặt tại cổng vào) mới có thể thực hiện mượn/trả sách.',
+        );
+        return;
+      }
+      navigation.navigate(route);
+    } catch (err: any) {
+      triggerHaptic.error();
+      const msg = err?.response?.data?.detail || err?.response?.data?.message || 'Không thể kiểm tra trạng thái có mặt trong thư viện. Vui lòng thử lại.';
+      Alert.alert('Không thể truy cập', msg);
+    }
+  };
+
   const activeBorrows = borrows.filter((item) => item.status === 'borrowed');
   const overdueCount = activeBorrows.filter((item) => isOverdue(item.due_at)).length;
   const displayName = user?.full_name || user?.email || 'Người dùng';
@@ -212,13 +235,13 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   label="Trả sách"
                   icon="barcode-scan"
                   color={GRADIENTS.emerald[0]}
-                  onPress={() => navigation.navigate('StaffReturn')}
+                  onPress={() => void openWithPresenceCheck('StaffReturn')}
                 />
                 <QuickActionButton
                   label="Mượn sách"
                   icon="book-plus-multiple"
                   color={GRADIENTS.navy[0]}
-                  onPress={() => navigation.navigate('StaffBorrow')}
+                  onPress={() => void openWithPresenceCheck('StaffBorrow')}
                 />
                 {/* [HIDDEN] Tạm ẩn Nhập sách của Staff/Admin trên Mobile
                 <QuickActionButton
@@ -400,7 +423,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                 ]}
                 onPress={() => {
                   triggerHaptic.selection();
-                  navigation.navigate(action.route);
+                  void openWithPresenceCheck(action.route);
                 }}
               >
                 <View style={[styles.staffAccent, { backgroundColor: action.gradient[0] }]} />
