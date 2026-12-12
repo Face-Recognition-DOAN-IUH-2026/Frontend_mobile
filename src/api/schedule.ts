@@ -45,8 +45,13 @@ export const scheduleApi = {
     return response.data;
   },
 
-  checkOut: async (id: string): Promise<unknown> => {
-    const response = await api.post(`/schedules/assignments/${id}/check-out`, { method: 'mobile' });
+  checkOut: async (id: string, lat?: number, lng?: number, method: string = 'mobile'): Promise<unknown> => {
+    const body: Record<string, unknown> = { method };
+    if (lat != null && lng != null) {
+      body.lat = lat;
+      body.lng = lng;
+    }
+    const response = await api.post(`/schedules/assignments/${id}/check-out`, body);
     return response.data;
   },
 

@@ -355,29 +355,30 @@ export default function ScheduleScreen() {
   const runAttendanceAction = async (id: string, action: 'check-in' | 'check-out') => {
     setActionLoadingId(`${id}:${action}`);
     try {
-      if (action === 'check-in') {
-        let lat: number | undefined;
-        let lng: number | undefined;
-        try {
-          const { status } = await Location.requestForegroundPermissionsAsync();
-          if (status === 'granted') {
-            const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      let lat: number | undefined;
+      let lng: number | undefined;
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
 
-            // BLF-GPS-NATIVE: block check-in when the location comes from a
-            // mock/spoof provider so a faked position cannot pass the geofence.
-            // `mocked` is Android-only and optional (native sets it from
-            // Location.isFromMockProvider); absent flag -> never block.
-            if (pos.mocked === true) {
-              setSnackbar('Không thể xác thực vị trí. Vui lòng tắt ứng dụng giả lập vị trí.');
-              return;
-            }
-
-            lat = pos.coords.latitude;
-            lng = pos.coords.longitude;
+          // BLF-GPS-NATIVE: block check-in/check-out when the location comes from a
+          // mock/spoof provider so a faked position cannot pass the geofence.
+          // `mocked` is Android-only and optional (native sets it from
+          // Location.isFromMockProvider); absent flag -> never block.
+          if (pos.mocked === true) {
+            setSnackbar('Không thể xác thực vị trí. Vui lòng tắt ứng dụng giả lập vị trí.');
+            return;
           }
-        } catch (locErr) {
-          devError('[ScheduleScreen] Location error:', locErr);
+
+          lat = pos.coords.latitude;
+          lng = pos.coords.longitude;
         }
+      } catch (locErr) {
+        devError('[ScheduleScreen] Location error:', locErr);
+      }
+
+      if (action === 'check-in') {
         const result = await scheduleApi.checkIn(id, lat, lng);
         const location = result?.location;
         if (location && location.verified === false) {
@@ -388,7 +389,7 @@ export default function ScheduleScreen() {
           setSnackbar('Đã check-in thành công');
         }
       } else {
-        await scheduleApi.checkOut(id);
+        await scheduleApi.checkOut(id, lat, lng);
         setSnackbar('Đã check-out thành công');
       }
       await refetchSchedule();
