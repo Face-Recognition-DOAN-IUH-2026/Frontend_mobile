@@ -48,6 +48,17 @@ export interface AIConfirmResponse {
   message?: string;
 }
 
+export type RecommendationSlotType = 'personalized' | 'cohort' | 'trending' | 'explore';
+export type RecommendationEventType =
+  | 'impression'
+  | 'view'
+  | 'dwell'
+  | 'click'
+  | 'waitlist'
+  | 'like'
+  | 'dismiss'
+  | 'borrow';
+
 export interface AIBookRecommendation {
   book_id: string;
   isbn: string;
@@ -57,6 +68,8 @@ export interface AIBookRecommendation {
   category: string;
   reason: string;
   relevance_score: number;
+  slot_type?: RecommendationSlotType;
+  tags?: string[];
 }
 
 export interface AIBookRecommendationResponse {
@@ -65,4 +78,6 @@ export interface AIBookRecommendationResponse {
   recommendations: AIBookRecommendation[];
   generated_at: string;
   model: string;
+  total_candidates?: number;
+  has_more?: boolean;
 }

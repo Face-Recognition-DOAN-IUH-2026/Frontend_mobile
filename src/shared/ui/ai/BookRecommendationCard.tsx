@@ -1,20 +1,37 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { AIBookRecommendation } from '../../../types/ai';
+import { AIBookRecommendation, RecommendationSlotType } from '../../../types/ai';
 import type { AppTheme } from '../../../theme/DarkTheme';
+
+const SLOT_META: Record<RecommendationSlotType, { label: string; color: string }> = {
+  personalized: { label: 'Dành cho bạn', color: '#3B82F6' },
+  cohort: { label: 'Cùng đọc', color: '#06B6D4' },
+  trending: { label: 'Xu hướng', color: '#F59E0B' },
+  explore: { label: 'Khám phá', color: '#8B5CF6' },
+};
 
 interface BookRecommendationCardProps {
   recommendation: AIBookRecommendation;
   compact?: boolean;
+  liked?: boolean;
+  onLike?: () => void;
+  onDismiss?: () => void;
 }
 
-export default function BookRecommendationCard({ recommendation, compact = false }: BookRecommendationCardProps) {
+export default function BookRecommendationCard({
+  recommendation,
+  compact = false,
+  liked = false,
+  onLike,
+  onDismiss,
+}: BookRecommendationCardProps) {
   const theme = useTheme<AppTheme>();
   const c = theme.colors;
   const coverSize = compact ? 56 : 70;
   const coverH = compact ? 78 : 98;
+  const slot = recommendation.slot_type ? SLOT_META[recommendation.slot_type] : null;
 
   return (
     <View style={[s.card, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}>
@@ -26,6 +43,31 @@ export default function BookRecommendationCard({ recommendation, compact = false
         </View>
       )}
       <View style={s.info}>
+        <View style={s.topMetaRow}>
+          {slot ? (
+            <View style={[s.slotBadge, { backgroundColor: `${slot.color}20` }]}>
+              <Text style={[s.slotText, { color: slot.color }]}>{slot.label}</Text>
+            </View>
+          ) : <View />}
+          {(onLike || onDismiss) ? (
+            <View style={s.actionsRow}>
+              {onLike ? (
+                <TouchableOpacity onPress={onLike} hitSlop={8} accessibilityLabel="Quan tâm">
+                  <MaterialCommunityIcons
+                    name={liked ? 'heart' : 'heart-outline'}
+                    size={18}
+                    color={liked ? '#EF4444' : c.onSurfaceVariant}
+                  />
+                </TouchableOpacity>
+              ) : null}
+              {onDismiss ? (
+                <TouchableOpacity onPress={onDismiss} hitSlop={8} accessibilityLabel="Không quan tâm">
+                  <MaterialCommunityIcons name="close" size={18} color={c.onSurfaceVariant} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
         <Text style={[s.title, { color: c.onSurface }]} numberOfLines={2}>
           {recommendation.title || 'Không có tên'}
         </Text>
@@ -76,6 +118,26 @@ const s = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     gap: 4,
+  },
+  topMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  slotBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  slotText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   title: {
     fontSize: 15,

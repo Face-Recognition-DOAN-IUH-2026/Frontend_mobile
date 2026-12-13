@@ -60,8 +60,33 @@ export const aiApi = {
     throw new Error('AI hiện chỉ hỗ trợ tra cứu. Vui lòng thực hiện thao tác trực tiếp trên ứng dụng.');
   },
 
-  async getBookRecommendations(studentCode: string): Promise<AIBookRecommendationResponse> {
-    const { data } = await api.get(`/ai/recommendations/patron/${studentCode}`);
+  async getBookRecommendations(
+    studentCode: string,
+    opts?: { limit?: number; offset?: number; excludeIds?: string[] },
+  ): Promise<AIBookRecommendationResponse> {
+    const params: Record<string, string | number> = {};
+    if (opts?.limit) params.limit = opts.limit;
+    if (opts?.offset) params.offset = opts.offset;
+    if (opts?.excludeIds?.length) params.excludeIds = opts.excludeIds.join(',');
+    const { data } = await api.get(`/ai/recommendations/patron/${studentCode}`, { params });
     return data;
+  },
+
+  async trackRecommendationEvent(payload: {
+    student_code: string;
+    book_id: string;
+    isbn?: string;
+    event_type: 'impression' | 'view' | 'dwell' | 'click' | 'waitlist' | 'like' | 'dismiss' | 'borrow';
+    dwell_ms?: number;
+    slot_type?: 'personalized' | 'cohort' | 'trending' | 'explore';
+  }): Promise<void> {
+    try {
+      await api.post('/ai/recommendations/events', {
+        ...payload,
+        source: 'mobile',
+      });
+    } catch {
+      // Non-blocking telemetry
+    }
   },
 };

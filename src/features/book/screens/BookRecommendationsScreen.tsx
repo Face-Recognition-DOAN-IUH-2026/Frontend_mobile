@@ -26,6 +26,9 @@ export default function BookRecommendationsScreen({ navigation }: BookRecommenda
   const { patron } = useAuth();
   const { isOnline } = useNetwork();
   const [recommendations, setRecommendations] = useState<AIBookRecommendation[]>([]);
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,34 +37,81 @@ export default function BookRecommendationsScreen({ navigation }: BookRecommenda
   const [snackMsg, setSnackMsg] = useState('');
   const [snackVisible, setSnackVisible] = useState(false);
 
-  const loadData = async () => {
-    const studentCode = patron?.student_code || patron?.studentCode;
+  const studentCode = patron?.student_code || patron?.studentCode || '';
+
+  const loadData = async (append = false) => {
     if (!studentCode) {
       setError('Không tìm thấy mã sinh viên');
       setLoading(false);
       return;
     }
     try {
-      setError(null);
-      const data = await aiApi.getBookRecommendations(studentCode);
-      setRecommendations(data.recommendations || []);
+      if (!append) setError(null);
+      const excludeIds = append ? recommendations.map((r) => r.book_id) : undefined;
+      const data = await aiApi.getBookRecommendations(studentCode, {
+        limit: 10,
+        offset: 0,
+        excludeIds,
+      });
+      const incoming = data.recommendations || [];
+      setRecommendations((prev) => (append ? [...prev, ...incoming] : incoming));
+      setHasMore(Boolean(data.has_more));
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Không thể tải gợi ý sách');
+      if (!append) setError(err?.response?.data?.detail || 'Không thể tải gợi ý sách');
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setLoadingMore(false);
     }
   };
 
   useFocusEffect(
     useCallback(() => {
-      loadData();
-    }, [patron?.student_code, patron?.studentCode])
+      loadData(false);
+    }, [studentCode])
   );
 
   const onRefresh = () => {
     setRefreshing(true);
-    loadData();
+    loadData(false);
+  };
+
+  const onEndReached = () => {
+    if (loading || loadingMore || refreshing || !hasMore) return;
+    setLoadingMore(true);
+    loadData(true);
+  };
+
+  const handleLike = (item: AIBookRecommendation) => {
+    setLikedIds((prev) => {
+      const next = new Set(prev);
+      next.add(item.book_id);
+      return next;
+    });
+    if (studentCode) {
+      void aiApi.trackRecommendationEvent({
+        student_code: studentCode,
+        book_id: item.book_id,
+        isbn: item.isbn,
+        event_type: 'like',
+        slot_type: item.slot_type,
+      });
+    }
+  };
+
+  const handleDismiss = (item: AIBookRecommendation) => {
+    setRecommendations((prev) => prev.filter((r) => r.book_id !== item.book_id));
+    setSnackMsg('Đã ẩn sách khỏi danh sách gợi ý');
+    setSnackVisible(true);
+    if (studentCode) {
+      void aiApi.trackRecommendationEvent({
+        student_code: studentCode,
+        book_id: item.book_id,
+        isbn: item.isbn,
+        event_type: 'dismiss',
+        slot_type: item.slot_type,
+      });
+    }
   };
 
   const handleSwipeReserve = async (bookId: string, title: string) => {
@@ -112,7 +162,14 @@ export default function BookRecommendationsScreen({ navigation }: BookRecommenda
   }
 
   const renderItem = ({ item }: { item: AIBookRecommendation }) => {
-    const card = <BookRecommendationCard recommendation={item} />;
+    const card = (
+      <BookRecommendationCard
+        recommendation={item}
+        liked={likedIds.has(item.book_id)}
+        onLike={() => handleLike(item)}
+        onDismiss={() => handleDismiss(item)}
+      />
+    );
     return (
       <SwipeReserveRow
         onReserve={() => handleSwipeReserve(item.book_id, item.title)}
@@ -130,11 +187,13 @@ export default function BookRecommendationsScreen({ navigation }: BookRecommenda
         renderItem={renderItem}
         keyExtractor={item => item.book_id}
         contentContainerStyle={styles.listContent}
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.4}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} />}
         ListHeaderComponent={
           <GradientHeader
-            title="Gợi ý sách AI"
-            subtitle="Được cải thiện dựa trên lịch sử mượn và sở thích của bạn"
+            title="Dành cho bạn"
+            subtitle="Cá nhân hóa theo sở thích, xu hướng và khám phá mới"
             icon="lightbulb"
           />
         }
