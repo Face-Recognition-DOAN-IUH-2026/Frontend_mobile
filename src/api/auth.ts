@@ -78,7 +78,7 @@ export const authApi = {
 
   processFaceImage: async (
     imageUri: string,
-    processType: 'face_recognition' | 'liveness_check' | 'verify' | 'identify' = 'face_recognition',
+    processType: 'face_recognition' | 'verify' | 'identify' = 'face_recognition',
     cameraId: string = 'mobile',
     targetUserId?: string,
   ): Promise<{ task_id: string; status: string }> => {
