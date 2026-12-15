@@ -1,5 +1,5 @@
 import api from './client';
-import { BorrowResponse, ReturnResponse, BorrowRecord, Book, BookWithStats, BookImportResponse, StaffPatronActiveBorrowsResponse, CreateBorrowSlipRequest, CreateBorrowSlipResponse, LookupBorrowSlipRequest, LookupBorrowSlipResponse, ConfirmBorrowSlipRequest, QuickSearchCopy } from '../types';
+import { BorrowResponse, ReturnResponse, BorrowRecord, Book, BookWithStats, BookImportResponse, StaffPatronActiveBorrowsResponse, CreateBorrowSlipRequest, CreateBorrowSlipResponse, LookupBorrowSlipRequest, LookupBorrowSlipResponse, ConfirmBorrowSlipRequest, QuickSearchCopy, PatronTrustAssessment } from '../types';
 
 export interface WaitlistEntry {
   id: string;
@@ -123,6 +123,11 @@ export const borrowApi = {
 
   getBorrowConfig: async (): Promise<{ max_borrow_books: number; max_borrow_books_per_slip: number; max_borrow_days: number }> => {
     const response = await api.get('/borrow/config');
+    return response.data;
+  },
+
+  getMyTrust: async (): Promise<PatronTrustAssessment> => {
+    const response = await api.get<PatronTrustAssessment>('/borrow/my-trust');
     return response.data;
   },
 
