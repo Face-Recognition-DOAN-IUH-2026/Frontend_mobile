@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { RouteProp } from '@react-navigation/native';
 import { Button, Chip, Text, useTheme } from 'react-native-paper';
+import { useQueryClient } from '@tanstack/react-query';
 import { achievementApi } from '../../../api/achievement';
 import { PatronStackParamList } from '../../../navigation/types';
 import { AppTheme } from '../../../theme/DarkTheme';
 import { AchievementDetailResponse, AchievementTier } from '../../../types/achievement';
+import { invalidateAchievementOverview, useAchievementOverview } from '../hooks/useAchievementOverview';
 import { BadgeVisual } from '../components/BadgeVisual';
 
 type Props = {
@@ -53,22 +56,58 @@ export default function AchievementDetailScreen({ route }: Props) {
   const { code } = route.params;
   const theme = useTheme() as AppTheme;
   const c = theme.colors;
+  const queryClient = useQueryClient();
+  const { data: overview } = useAchievementOverview();
   const [detail, setDetail] = useState<AchievementDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showcaseSaved, setShowcaseSaved] = useState(false);
+  const [savingShowcase, setSavingShowcase] = useState(false);
 
   const rotateY = useRef(new Animated.Value(0)).current;
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onPanResponderMove: (_, g) => {
-        rotateY.setValue(Math.max(-35, Math.min(35, g.dx * 0.35)));
-      },
-      onPanResponderRelease: () => {
-        Animated.spring(rotateY, { toValue: 0, useNativeDriver: true }).start();
-      },
-    }),
-  ).current;
+  const baseDeg = useRef(0);
+
+  const panGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .activeOffsetX([-8, 8])
+        .failOffsetY([-12, 12])
+        .onUpdate((e) => {
+          rotateY.setValue(baseDeg.current + e.translationX * 0.9);
+        })
+        .onEnd((e) => {
+          const nextBase = baseDeg.current + e.translationX * 0.9;
+          baseDeg.current = nextBase;
+          Animated.spring(rotateY, {
+            toValue: Math.round(nextBase / 180) * 180,
+            useNativeDriver: true,
+            friction: 7,
+            tension: 45,
+          }).start(({ finished }) => {
+            if (finished) {
+              baseDeg.current = Math.round(nextBase / 180) * 180;
+            }
+          });
+        }),
+    [rotateY],
+  );
+
+  const tapGesture = useMemo(
+    () =>
+      Gesture.Tap()
+        .runOnJS(true)
+        .onEnd(() => {
+          const target = baseDeg.current + 360;
+          baseDeg.current = target;
+          Animated.timing(rotateY, {
+            toValue: target,
+            duration: 650,
+            useNativeDriver: true,
+          }).start();
+        }),
+    [rotateY],
+  );
+
+  const stageGesture = useMemo(() => Gesture.Race(panGesture, tapGesture), [panGesture, tapGesture]);
 
   const loadDetail = useCallback(async () => {
     try {
@@ -89,15 +128,20 @@ export default function AchievementDetailScreen({ route }: Props) {
   const handlePinShowcase = async () => {
     if (!detail) return;
     try {
-      const overview = await achievementApi.getOverview();
-      const currentCodes = overview.showcase.map((s) => s.code);
-      const nextCodes = currentCodes.includes(detail.code)
+      setSavingShowcase(true);
+      const currentOverview = overview ?? (await achievementApi.getOverview());
+      const currentCodes = currentOverview.showcase.map((s) => s.code);
+      const alreadyPinned = currentCodes.includes(detail.code);
+      const nextCodes = alreadyPinned
         ? currentCodes.filter((x) => x !== detail.code)
         : [...currentCodes.slice(0, 2), detail.code];
       await achievementApi.updateShowcase(nextCodes);
-      setShowcaseSaved(true);
+      await invalidateAchievementOverview(queryClient);
+      setDetail((prev) => (prev ? { ...prev, isShowcased: !alreadyPinned } : prev));
     } catch {
       // ignore
+    } finally {
+      setSavingShowcase(false);
     }
   };
 
@@ -118,8 +162,8 @@ export default function AchievementDetailScreen({ route }: Props) {
   }
 
   const spin = rotateY.interpolate({
-    inputRange: [-35, 35],
-    outputRange: ['-22deg', '22deg'],
+    inputRange: [-360, 0, 360],
+    outputRange: ['-360deg', '0deg', '360deg'],
   });
 
   const tips = HOW_TO_EARN[detail.code] || [];
@@ -127,19 +171,18 @@ export default function AchievementDetailScreen({ route }: Props) {
   return (
     <ScrollView style={[styles.container, { backgroundColor: c.background }]} contentContainerStyle={styles.content}>
       {/* Interactive Stage */}
-      <View
-        style={[styles.stage, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}
-        {...panResponder.panHandlers}
-      >
-        <View style={[styles.pedestalHalo, { borderColor: c.outlineVariant }]}>
-          <Animated.View style={{ transform: [{ perspective: 800 }, { rotateY: spin }] }}>
-            <BadgeVisual code={detail.code} tier={detail.currentTier} status={detail.status} size={148} />
-          </Animated.View>
+      <GestureDetector gesture={stageGesture}>
+        <View style={[styles.stage, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}>
+          <View style={[styles.pedestalHalo, { borderColor: c.outlineVariant }]}>
+            <Animated.View style={{ transform: [{ perspective: 900 }, { rotateY: spin }] }}>
+              <BadgeVisual code={detail.code} tier={detail.currentTier} status={detail.status} size={148} />
+            </Animated.View>
+          </View>
+          <Text variant="labelSmall" style={{ color: c.onSurfaceVariant, marginTop: 14 }}>
+            Vuốt ngang hoặc chạm để xoay huy chương
+          </Text>
         </View>
-        <Text variant="labelSmall" style={{ color: c.onSurfaceVariant, marginTop: 14 }}>
-          Vuốt ngang để xoay huy chương
-        </Text>
-      </View>
+      </GestureDetector>
 
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}>
         <Text variant="titleLarge" style={{ fontWeight: '800', color: c.onSurface }}>
@@ -160,11 +203,67 @@ export default function AchievementDetailScreen({ route }: Props) {
         </View>
 
         {detail.currentTier ? (
-          <Button mode="outlined" onPress={handlePinShowcase} style={{ marginTop: 8 }}>
-            {showcaseSaved ? 'Đã cập nhật Tủ trưng bày' : 'Ghim / Bỏ ghim Tủ trưng bày'}
+          <Button
+            mode={detail.isShowcased ? 'contained-tonal' : 'outlined'}
+            loading={savingShowcase}
+            disabled={savingShowcase}
+            onPress={handlePinShowcase}
+            style={{ marginTop: 8 }}
+          >
+            {detail.isShowcased
+              ? 'Bỏ ghim khỏi Tủ trưng bày'
+              : `Ghim lên Tủ trưng bày (${overview?.showcase.length ?? 0}/3)`}
           </Button>
         ) : null}
       </View>
+
+      {/* Recorded Progress Details (Genres / Unique Books / Dates) */}
+      {(detail.progressDetails?.completedGenres?.length ||
+        detail.progressDetails?.completedBooks?.length ||
+        detail.progressDetails?.completedDates?.length) ? (
+        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}>
+          <View style={styles.guideHeader}>
+            <MaterialCommunityIcons name="check-decagram" size={18} color="#16A34A" />
+            <Text variant="titleSmall" style={{ fontWeight: '800', color: c.onSurface }}>
+              Đã ghi nhận tiến độ
+            </Text>
+          </View>
+
+          {detail.progressDetails?.completedGenres?.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {detail.progressDetails.completedGenres.map((g) => (
+                <Chip key={g} compact icon="tag-outline">
+                  {g}
+                </Chip>
+              ))}
+            </View>
+          ) : null}
+
+          {detail.progressDetails?.completedBooks?.length ? (
+            <View style={{ gap: 6 }}>
+              {detail.progressDetails.completedBooks.map((b) => (
+                <View key={b.id} style={styles.tipRow}>
+                  <MaterialCommunityIcons name="check-circle" size={16} color="#16A34A" />
+                  <Text variant="bodySmall" style={{ flex: 1, color: c.onSurface }}>
+                    {b.title}
+                    {b.categories ? ` (${b.categories})` : ''}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {detail.progressDetails?.completedDates?.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {detail.progressDetails.completedDates.map((d) => (
+                <Chip key={d} compact icon="calendar-check">
+                  {d}
+                </Chip>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* How to Earn Guide */}
       {tips.length > 0 ? (
