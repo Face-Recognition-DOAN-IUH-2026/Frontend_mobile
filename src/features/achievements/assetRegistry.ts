@@ -54,6 +54,13 @@ export const TIER_GEM_ASSETS: Record<AchievementTier, ImageSourcePropType> = {
   diamond: require('../../../assets/achievements/tiers/diamond_gem.png'),
 };
 
+export const AVATAR_FRAME_ASSETS: Record<AchievementTier, ImageSourcePropType> = {
+  bronze: require('../../../assets/achievements/frames/frame_bronze.webp'),
+  silver: require('../../../assets/achievements/frames/frame_silver.webp'),
+  gold: require('../../../assets/achievements/frames/frame_gold.webp'),
+  diamond: require('../../../assets/achievements/frames/frame_diamond.webp'),
+};
+
 export const EFFECT_ASSETS = {
   unlockHero: require('../../../assets/achievements/effects/unlock_hero.png'),
   goldRing: require('../../../assets/achievements/effects/gold_ring.png'),

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from 'react-native-paper';
 import { AchievementStatus, AchievementTier } from '../../../types/achievement';
-import { resolveBadgeImage, STATE_ASSETS } from '../assetRegistry';
+import { resolveBadgeImage } from '../assetRegistry';
 
 interface BadgeVisualProps {
   code: string;
@@ -19,6 +20,15 @@ const TIER_LABEL: Record<AchievementTier, { label: string; color: string }> = {
   diamond: { label: 'Kim Cương', color: '#0284C7' },
 };
 
+const STATE_ICON: Partial<
+  Record<AchievementStatus, { icon: keyof typeof MaterialCommunityIcons.glyphMap; bg: string }>
+> = {
+  LOCKED: { icon: 'lock', bg: '#64748B' },
+  AT_RISK: { icon: 'alert', bg: '#DC2626' },
+  PAUSED: { icon: 'pause', bg: '#D97706' },
+  RECOVERED: { icon: 'refresh', bg: '#16A34A' },
+};
+
 export function BadgeVisual({
   code,
   tier,
@@ -27,24 +37,21 @@ export function BadgeVisual({
   showStateBadge = true,
 }: BadgeVisualProps) {
   const badgeSource = resolveBadgeImage(code, tier);
-  const stateSource = STATE_ASSETS[status];
   const isLocked = status === 'LOCKED' || !tier;
   const tierMeta = tier ? TIER_LABEL[tier] : null;
-  const stateSize = Math.max(20, Math.round(size * 0.32));
+  const stateMeta = STATE_ICON[status];
+  const stateSize = Math.max(18, Math.round(size * 0.28));
 
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>
       {badgeSource ? (
         <Image
           source={badgeSource}
-          style={[
-            styles.badgeImage,
-            {
-              width: size,
-              height: size,
-              opacity: isLocked ? 0.38 : 1,
-            },
-          ]}
+          style={{
+            width: size,
+            height: size,
+            opacity: isLocked ? 0.55 : 1,
+          }}
           resizeMode="contain"
         />
       ) : null}
@@ -55,18 +62,24 @@ export function BadgeVisual({
         </View>
       ) : null}
 
-      {showStateBadge && stateSource ? (
-        <Image
-          source={stateSource}
+      {showStateBadge && stateMeta ? (
+        <View
           style={[
-            styles.stateOverlay,
+            styles.stateCircle,
             {
               width: stateSize,
               height: stateSize,
+              borderRadius: stateSize / 2,
+              backgroundColor: stateMeta.bg,
             },
           ]}
-          resizeMode="contain"
-        />
+        >
+          <MaterialCommunityIcons
+            name={stateMeta.icon}
+            size={Math.max(10, Math.round(stateSize * 0.6))}
+            color="#FFFFFF"
+          />
+        </View>
       ) : null}
     </View>
   );
@@ -77,9 +90,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-  },
-  badgeImage: {
-    borderRadius: 12,
   },
   tierPill: {
     position: 'absolute',
@@ -94,9 +104,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textTransform: 'uppercase',
   },
-  stateOverlay: {
+  stateCircle: {
     position: 'absolute',
-    top: -4,
-    right: -4,
+    bottom: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
 });

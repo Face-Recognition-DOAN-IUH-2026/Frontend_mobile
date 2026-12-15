@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Chip, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { PatronTrustAssessment } from '../types';
 
@@ -46,13 +46,11 @@ export default function PatronTrustMeter({ assessment, compact = false }: Patron
             Điểm Uy Tín: {score}/100
           </Text>
         </View>
-        <Chip
-          compact
-          textStyle={[styles.chipText, { color: accentColor }]}
-          style={[styles.chip, { backgroundColor: `${accentColor}1A` }]}
-        >
-          {assessment.trust_label}
-        </Chip>
+        <View style={[styles.statusPill, { backgroundColor: `${accentColor}1A` }]}>
+          <Text style={[styles.statusPillText, { color: accentColor }]} numberOfLines={1}>
+            {assessment.trust_label}
+          </Text>
+        </View>
       </View>
 
       {/* Thanh đo 3 vùng màu */}
@@ -115,10 +113,13 @@ const styles = StyleSheet.create({
   title: {
     fontWeight: '700',
   },
-  chip: {
-    height: 26,
+  statusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    flexShrink: 0,
   },
-  chipText: {
+  statusPillText: {
     fontSize: 11,
     fontWeight: '700',
   },
