@@ -1,0 +1,42 @@
+{
+  "canvas": "1024x1024",
+  "format": "transparent RGBA PNG",
+  "badges": {
+    "ON_TIME_MASTER": {
+      "bronze": "badges/on_time_master/bronze.png",
+      "silver": "badges/on_time_master/silver.png",
+      "gold": "badges/on_time_master/gold.png",
+      "diamond": "badges/on_time_master/diamond.png"
+    },
+    "KNOWLEDGE_BOOKWORM": {
+      "bronze": "badges/knowledge_bookworm/bronze.png",
+      "silver": "badges/knowledge_bookworm/silver.png",
+      "gold": "badges/knowledge_bookworm/gold.png",
+      "diamond": "badges/knowledge_bookworm/diamond.png"
+    },
+    "GENRE_EXPLORER": {
+      "bronze": "badges/genre_explorer/bronze.png",
+      "silver": "badges/genre_explorer/silver.png",
+      "gold": "badges/genre_explorer/gold.png",
+      "diamond": "badges/genre_explorer/diamond.png"
+    },
+    "EXAM_WARRIOR": {
+      "bronze": "badges/exam_warrior/bronze.png",
+      "silver": "badges/exam_warrior/silver.png",
+      "gold": "badges/exam_warrior/gold.png",
+      "diamond": "badges/exam_warrior/diamond.png"
+    },
+    "TRUST_GUARDIAN": {
+      "bronze": "badges/trust_guardian/bronze.png",
+      "silver": "badges/trust_guardian/silver.png",
+      "gold": "badges/trust_guardian/gold.png",
+      "diamond": "badges/trust_guardian/diamond.png"
+    },
+    "NIGHT_READER": {
+      "bronze": "badges/night_reader/bronze.png",
+      "silver": "badges/night_reader/silver.png",
+      "gold": "badges/night_reader/gold.png",
+      "diamond": "badges/night_reader/diamond.png"
+    }
+  }
+}

@@ -1,8 +1,9 @@
 import React from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Image, Modal, StyleSheet, View } from 'react-native';
 import { Button, Text, useTheme } from 'react-native-paper';
 import { AppTheme } from '../../../theme/DarkTheme';
 import { NewlyUnlockedNotification } from '../../../types/achievement';
+import { EFFECT_ASSETS } from '../assetRegistry';
 import { BadgeVisual } from './BadgeVisual';
 
 interface BadgeUnlockModalProps {
@@ -20,16 +21,21 @@ export function BadgeUnlockModal({ notification, badgeName, onAcknowledge }: Bad
     <Modal visible transparent animationType="fade" onRequestClose={() => onAcknowledge(notification.notificationId)}>
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: '#F59E0B' }]}>
-          <View style={styles.banner}>
-            <Text style={styles.bannerText}>CHÚC MỪNG MỞ KHÓA HUY CHƯƠNG!</Text>
-          </View>
+          <Image source={EFFECT_ASSETS.sparkles} style={styles.sparkles} resizeMode="contain" />
+
+          <Image source={EFFECT_ASSETS.unlockHero} style={styles.heroBanner} resizeMode="contain" />
 
           <View style={styles.badgeWrap}>
+            <Image
+              source={notification.tier === 'diamond' ? EFFECT_ASSETS.blueRing : EFFECT_ASSETS.goldRing}
+              style={styles.ringGlow}
+              resizeMode="contain"
+            />
             <BadgeVisual
               code={notification.code}
               tier={notification.tier}
               status="UNLOCKED"
-              size={112}
+              size={124}
               showStateBadge={false}
             />
           </View>
@@ -57,7 +63,7 @@ export function BadgeUnlockModal({ notification, badgeName, onAcknowledge }: Bad
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -69,28 +75,34 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     padding: 20,
     alignItems: 'center',
-    gap: 14,
+    gap: 10,
+    overflow: 'hidden',
   },
-  banner: {
-    backgroundColor: '#1E3A8A',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#FACC15',
+  sparkles: {
+    position: 'absolute',
+    top: 0,
+    width: 320,
+    height: 110,
+    opacity: 0.75,
   },
-  bannerText: {
-    color: '#FACC15',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.6,
+  heroBanner: {
+    width: 240,
+    height: 92,
   },
   badgeWrap: {
-    marginVertical: 8,
+    marginVertical: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ringGlow: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    opacity: 0.65,
   },
   button: {
     width: '100%',
     borderRadius: 12,
-    marginTop: 4,
+    marginTop: 6,
   },
 });

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Image, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import { RouteProp } from '@react-navigation/native';
 import { Button, Chip, Text, useTheme } from 'react-native-paper';
 import { achievementApi } from '../../../api/achievement';
 import { PatronStackParamList } from '../../../navigation/types';
 import { AppTheme } from '../../../theme/DarkTheme';
 import { AchievementDetailResponse } from '../../../types/achievement';
+import { EFFECT_ASSETS, TIER_GEM_ASSETS } from '../assetRegistry';
 import { BadgeVisual } from '../components/BadgeVisual';
 
 type Props = {
@@ -92,11 +93,16 @@ export default function AchievementDetailScreen({ route }: Props) {
         style={[styles.stage, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}
         {...panResponder.panHandlers}
       >
+        <Image
+          source={detail.currentTier === 'diamond' ? EFFECT_ASSETS.blueRing : EFFECT_ASSETS.goldRing}
+          style={styles.stageGlow}
+          resizeMode="contain"
+        />
         <Animated.View style={{ transform: [{ perspective: 800 }, { rotateY: spin }] }}>
-          <BadgeVisual code={detail.code} tier={detail.currentTier} status={detail.status} size={132} />
+          <BadgeVisual code={detail.code} tier={detail.currentTier} status={detail.status} size={156} />
         </Animated.View>
         <Text variant="labelSmall" style={{ color: c.onSurfaceVariant, marginTop: 14 }}>
-          Vuốt ngang để xoay huy chương (2D Interactive Fallback)
+          Vuốt ngang để xoay huy chương
         </Text>
       </View>
 
@@ -130,9 +136,12 @@ export default function AchievementDetailScreen({ route }: Props) {
           const reached = detail.currentValue >= t.target;
           return (
             <View key={t.tier} style={styles.tierRow}>
-              <Text variant="bodyMedium" style={{ fontWeight: '700', color: reached ? '#16A34A' : c.onSurfaceVariant }}>
-                {t.tier.toUpperCase()}
-              </Text>
+              <View style={styles.tierLabelWrap}>
+                <Image source={TIER_GEM_ASSETS[t.tier]} style={styles.tierGem} resizeMode="contain" />
+                <Text variant="bodyMedium" style={{ fontWeight: '700', color: reached ? '#16A34A' : c.onSurfaceVariant }}>
+                  {t.tier.toUpperCase()}
+                </Text>
+              </View>
               <Text variant="bodySmall" style={{ color: c.onSurfaceVariant }}>
                 Mục tiêu: {t.target} {reached ? '✓ Đã đạt' : ''}
               </Text>
@@ -154,6 +163,13 @@ const styles = StyleSheet.create({
     paddingVertical: 28,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  stageGlow: {
+    position: 'absolute',
+    width: 240,
+    height: 180,
+    opacity: 0.55,
   },
   card: {
     borderRadius: 16,
@@ -170,6 +186,16 @@ const styles = StyleSheet.create({
   tierRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingVertical: 6,
+  },
+  tierLabelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tierGem: {
+    width: 22,
+    height: 22,
   },
 });
