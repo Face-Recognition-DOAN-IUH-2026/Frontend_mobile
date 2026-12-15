@@ -214,13 +214,21 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
     if (!result.canceled && result.assets[0]) {
       setUploading(true);
       try {
-        const { avatarUrl } = await authApi.uploadAvatar(result.assets[0].uri);
+        const { avatarUrl } = await authApi.uploadAvatar(
+          result.assets[0].uri,
+          result.assets[0].mimeType ?? undefined,
+        );
         if (user) {
           await updateUser({ avatar_url: avatarUrl });
         }
         Alert.alert('Thành công', 'Đổi ảnh đại diện thành công!');
-      } catch (error) {
-        Alert.alert('Lỗi', 'Không thể cập nhật ảnh. Vui lòng thử lại.');
+      } catch (error: any) {
+        const msg =
+          error?.response?.data?.message ||
+          error?.response?.data?.detail ||
+          error?.message ||
+          'Không thể cập nhật ảnh. Vui lòng thử lại.';
+        Alert.alert('Lỗi', msg);
       } finally {
         setUploading(false);
       }

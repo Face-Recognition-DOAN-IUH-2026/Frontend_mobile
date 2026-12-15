@@ -1,12 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ProgressBar, Text, useTheme } from 'react-native-paper';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { useQueryClient } from '@tanstack/react-query';
 import { achievementApi } from '../../../api/achievement';
 import { PatronStackParamList } from '../../../navigation/types';
 import { AppTheme } from '../../../theme/DarkTheme';
-import { AchievementItem, AchievementOverviewResponse } from '../../../types/achievement';
+import { AchievementItem } from '../../../types/achievement';
+import { invalidateAchievementOverview, useAchievementOverview } from '../hooks/useAchievementOverview';
+import { AchievementShowcase } from '../components/AchievementShowcase';
 import { BadgeVisual } from '../components/BadgeVisual';
 import { BadgeUnlockModal } from '../components/BadgeUnlockModal';
 
@@ -28,45 +32,28 @@ const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
 export default function AchievementsScreen({ navigation }: Props) {
   const theme = useTheme() as AppTheme;
   const c = theme.colors;
-  const [overview, setOverview] = useState<AchievementOverviewResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const queryClient = useQueryClient();
+  const { data: overview, isLoading, isFetching, refetch } = useAchievementOverview();
+  const [dismissedIds, setDismissedIds] = useState<Record<string, true>>({});
 
-  const loadData = useCallback(async (isRefresh = false) => {
-    try {
-      if (isRefresh) setRefreshing(true);
-      else setLoading(true);
-      const data = await achievementApi.getOverview();
-      setOverview(data);
-    } catch {
-      // keep previous state
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadData(false);
-  }, [loadData]);
+  useFocusEffect(
+    useCallback(() => {
+      void refetch();
+    }, [refetch]),
+  );
 
   const handleAcknowledge = async (notificationId: string) => {
+    setDismissedIds((prev) => ({ ...prev, [notificationId]: true }));
     try {
       await achievementApi.acknowledge([notificationId]);
+      await invalidateAchievementOverview(queryClient);
     } catch {
       // ignore network error; next load will retry
     }
-    setOverview((prev) =>
-      prev
-        ? {
-            ...prev,
-            newlyUnlocked: prev.newlyUnlocked.filter((n) => n.notificationId !== notificationId),
-          }
-        : prev,
-    );
   };
 
-  const activeUnlock = overview?.newlyUnlocked?.[0] ?? null;
+  const activeUnlock =
+    overview?.newlyUnlocked?.find((n) => !dismissedIds[n.notificationId]) ?? null;
   const activeUnlockName = activeUnlock
     ? overview?.items.find((i) => i.code === activeUnlock.code)?.name
     : undefined;
@@ -78,11 +65,18 @@ export default function AchievementsScreen({ navigation }: Props) {
         ? '#D97706'
         : c.primary;
 
+  const trustColor =
+    overview?.trustSummary.trust_level === 'good'
+      ? '#16A34A'
+      : overview?.trustSummary.trust_level === 'warning'
+        ? '#D97706'
+        : '#DC2626';
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: c.background }]}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadData(true)} />}
+      refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => void refetch()} />}
     >
       {/* Recommended Action / Priority Override Banner */}
       {overview?.recommendedAction ? (
@@ -126,13 +120,7 @@ export default function AchievementsScreen({ navigation }: Props) {
               </Text>
             </View>
             <View style={styles.statBox}>
-              <Text
-                variant="titleLarge"
-                style={{
-                  fontWeight: '800',
-                  color: overview.trustSummary.trust_level === 'good' ? '#16A34A' : '#DC2626',
-                }}
-              >
+              <Text variant="titleLarge" style={{ fontWeight: '800', color: trustColor }}>
                 {overview.trustSummary.trust_score}đ
               </Text>
               <Text variant="labelSmall" style={{ color: c.onSurfaceVariant }}>
@@ -143,25 +131,23 @@ export default function AchievementsScreen({ navigation }: Props) {
         </View>
       ) : null}
 
-      {/* Personal Achievement Showcase */}
-      {overview && overview.showcase.length > 0 ? (
+      {/* Personal Achievement Showcase (Always 3 slots) */}
+      {overview ? (
         <View style={styles.section}>
           <Text variant="titleSmall" style={[styles.sectionTitle, { color: c.onSurface }]}>
             Tủ trưng bày cá nhân ({overview.showcase.length}/3)
           </Text>
-          <View style={styles.showcaseRow}>
-            {overview.showcase.map((item) => (
-              <TouchableOpacity
-                key={item.code}
-                style={[styles.showcaseItem, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}
-                onPress={() => navigation.navigate('AchievementDetail', { code: item.code })}
-              >
-                <BadgeVisual code={item.code} tier={item.currentTier} status={item.status} size={56} />
-                <Text variant="labelSmall" numberOfLines={2} style={{ textAlign: 'center', marginTop: 8, color: c.onSurface }}>
-                  {item.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          <View style={[styles.showcaseCard, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}>
+            <AchievementShowcase
+              items={overview.showcase}
+              onPressBadge={(code) => navigation.navigate('AchievementDetail', { code })}
+              onPressViewAll={() => {
+                const firstUnlocked = overview.items.find((i) => i.currentTier && !i.isShowcased);
+                if (firstUnlocked) {
+                  navigation.navigate('AchievementDetail', { code: firstUnlocked.code });
+                }
+              }}
+            />
           </View>
         </View>
       ) : null}
@@ -172,7 +158,7 @@ export default function AchievementsScreen({ navigation }: Props) {
           Bộ sưu tập huy chương
         </Text>
 
-        {loading && !overview ? (
+        {isLoading && !overview ? (
           <Text variant="bodyMedium" style={{ color: c.onSurfaceVariant }}>
             Đang tải thành tựu...
           </Text>
@@ -266,16 +252,10 @@ const styles = StyleSheet.create({
   },
   section: { gap: 10 },
   sectionTitle: { fontWeight: '800' },
-  showcaseRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  showcaseItem: {
-    flex: 1,
-    borderRadius: 14,
+  showcaseCard: {
+    borderRadius: 16,
     borderWidth: 1,
-    padding: 12,
-    alignItems: 'center',
+    paddingTop: 12,
   },
   list: { gap: 12 },
   badgeCard: {

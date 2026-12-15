@@ -1,5 +1,5 @@
 import api from './client';
-import { setAccessToken, setRefreshToken, clearTokens } from './secureStorage';
+import { setAccessToken, setRefreshToken, clearTokens, getAccessToken } from './secureStorage';
 import { AuthTokens, User } from '../types';
 import { API_BASE_URL } from '../config/api';
 import axios from 'axios';
@@ -134,7 +134,8 @@ export const authApi = {
   },
 
   uploadAvatar: async (imageUri: string, mimeType?: string): Promise<{ avatarUrl: string }> => {
-    const ext = imageUri.split('.').pop()?.toLowerCase() || 'jpg';
+    const cleanUri = imageUri.split('?')[0];
+    const ext = cleanUri.split('.').pop()?.toLowerCase() || 'jpg';
     const mime = mimeType || (ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg');
     const formData = new FormData();
     formData.append('avatar', {
@@ -142,11 +143,21 @@ export const authApi = {
       type: mime,
       name: `avatar.${ext === 'png' ? 'png' : ext === 'webp' ? 'webp' : 'jpg'}`,
     } as any);
-    const response = await api.post<{ avatarUrl: string }>('/users/me/avatar', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 60000,
+
+    const token = await getAccessToken();
+    const res = await fetch(`${API_BASE_URL}/users/me/avatar`, {
+      method: 'POST',
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
     });
-    return response.data;
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.message || data?.detail || `Lỗi máy chủ (${res.status})`);
+    }
+    return { avatarUrl: data.avatarUrl || data.avatar_url };
   },
 
   deleteAvatar: async (): Promise<void> => {

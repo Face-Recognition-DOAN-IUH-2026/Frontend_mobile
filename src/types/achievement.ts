@@ -106,10 +106,17 @@ export interface AchievementDetailResponse {
   status: AchievementStatus;
   streakCount: number;
   bestStreak: number;
+  isShowcased?: boolean;
+  showcaseOrder?: number | null;
   lastQualifiedAt: string | null;
   unlockedAt: string | null;
   riskSince: string | null;
   recoveredAt: string | null;
+  progressDetails?: {
+    completedGenres?: string[];
+    completedBooks?: Array<{ id: string; title: string; categories: string | null }>;
+    completedDates?: string[];
+  };
   unlockHistory: Array<{
     id: string;
     tier: AchievementTier;
