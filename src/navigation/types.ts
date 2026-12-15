@@ -34,6 +34,8 @@ export type PatronStackParamList = {
   History: undefined;
   EditProfile: undefined;
   LibraryTour: undefined;
+  Achievements: undefined;
+  AchievementDetail: { code: string };
 };
 
 export type StaffStackParamList = {
@@ -51,6 +53,8 @@ export type StaffStackParamList = {
   History: undefined;
   EditProfile: undefined;
   LibraryTour: undefined;
+  Achievements: undefined;
+  AchievementDetail: { code: string };
 };
 
 export type RootStackParamList = {

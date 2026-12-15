@@ -381,6 +381,24 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
             </SectionCard>
           ) : null}
 
+          {String(user?.role || '').toLowerCase() === 'patron' ? (
+            <SectionCard
+              title="Thành tựu & Huy chương"
+              icon="medal"
+              accentColor="#F59E0B"
+            >
+              <List.Item
+                title="Bộ sưu tập huy chương đọc sách"
+                description="Theo dõi chuỗi trả đúng hạn, tủ trưng bày và gợi ý hành động"
+                titleStyle={styles.itemTitle}
+                descriptionStyle={styles.itemDescription}
+                left={(props) => <List.Icon {...props} icon="trophy-award" color="#F59E0B" />}
+                right={(props) => <List.Icon {...props} icon="chevron-right" />}
+                onPress={() => (navigation as any).navigate('Achievements')}
+              />
+            </SectionCard>
+          ) : null}
+
           <SectionCard
             title="Tài khoản"
             icon="account-circle"

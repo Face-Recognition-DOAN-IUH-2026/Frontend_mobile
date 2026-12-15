@@ -32,6 +32,8 @@ import MyReservationsScreen from '../features/library/screens/MyReservationsScre
 import BookCatalogScreen from '../features/book/screens/BookCatalogScreen';
 import EditProfileScreen from '../features/profile/screens/EditProfileScreen';
 import LibraryTourScreen from '../features/library/screens/LibraryTourScreen';
+import AchievementsScreen from '../features/achievements/screens/AchievementsScreen';
+import AchievementDetailScreen from '../features/achievements/screens/AchievementDetailScreen';
 
 import { isStaffRole, isPatronRole } from './roleGuard';
 import { AuthStackParamList, PatronStackParamList, StaffStackParamList, PatronTabParamList, StaffTabParamList } from './types';
@@ -367,6 +369,16 @@ function PatronStackNavigator() {
         name="LibraryTour"
         component={LibraryTourScreen}
         options={{ title: 'Tham quan Thư viện 3D', presentation: 'card', headerShown: true }}
+      />
+      <PatronStack.Screen
+        name="Achievements"
+        component={AchievementsScreen}
+        options={{ title: 'Thành tựu & Huy chương', presentation: 'card', headerShown: true }}
+      />
+      <PatronStack.Screen
+        name="AchievementDetail"
+        component={AchievementDetailScreen}
+        options={{ title: 'Chi tiết huy chương', presentation: 'card', headerShown: true }}
       />
     </PatronStack.Navigator>
   );
