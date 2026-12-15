@@ -1,16 +1,52 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Image, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { RouteProp } from '@react-navigation/native';
 import { Button, Chip, Text, useTheme } from 'react-native-paper';
 import { achievementApi } from '../../../api/achievement';
 import { PatronStackParamList } from '../../../navigation/types';
 import { AppTheme } from '../../../theme/DarkTheme';
-import { AchievementDetailResponse } from '../../../types/achievement';
-import { EFFECT_ASSETS, TIER_GEM_ASSETS } from '../assetRegistry';
+import { AchievementDetailResponse, AchievementTier } from '../../../types/achievement';
 import { BadgeVisual } from '../components/BadgeVisual';
 
 type Props = {
   route: RouteProp<PatronStackParamList, 'AchievementDetail'>;
+};
+
+const TIER_COLOR: Record<AchievementTier, string> = {
+  bronze: '#B45309',
+  silver: '#64748B',
+  gold: '#D97706',
+  diamond: '#0284C7',
+};
+
+const HOW_TO_EARN: Record<string, string[]> = {
+  ON_TIME_MASTER: [
+    'Mượn sách tại thư viện hoặc qua Kiosk và trả sách đúng hoặc trước ngày hết hạn.',
+    'Không phát sinh tiền phạt quá hạn hay hư hỏng sách.',
+    'Mỗi lần trả đúng hạn liên tiếp sẽ tăng chuỗi (+1). Nếu lỡ trễ nhẹ ≤ 1 ngày, hệ thống tự động ân hạn 1 lần mỗi 30 ngày.',
+  ],
+  KNOWLEDGE_BOOKWORM: [
+    'Hoàn tất mượn và trả các đầu sách khác nhau (tính theo đầu sách duy nhất).',
+    'Mượn lặp lại cùng một cuốn sách sẽ không tính thêm lượt mới.',
+    'Thời gian giữ sách hợp lệ tối thiểu 1 giờ trước khi trả.',
+  ],
+  GENRE_EXPLORER: [
+    'Mượn và hoàn tất trả sách thuộc nhiều thể loại khác nhau.',
+    'Thử khám phá thêm sách giáo trình, tham khảo, kỹ năng hoặc ngoại ngữ để mở khóa các cấp cao hơn.',
+  ],
+  EXAM_WARRIOR: [
+    'Mượn và hoàn tất trả sách đúng hạn trong khoảng thời gian diễn ra chiến dịch mùa thi.',
+    'Mỗi chiến dịch mùa thi sẽ lưu thành tích riêng để bạn tích lũy qua các học kỳ.',
+  ],
+  TRUST_GUARDIAN: [
+    'Duy trì Điểm Uy Tín trong vùng Tốt (từ 70đ trở lên) khi hoàn tất các lượt trả sách đúng hạn.',
+    'Nếu Điểm Uy Tín xuống dưới vùng Tốt, trạng thái chuyển sang Có nguy cơ và sẽ tự phục hồi khi bạn trả hết sách quá hạn / cải thiện điểm.',
+  ],
+  NIGHT_READER: [
+    'Thực hiện trả sách đúng hạn hoặc ghi nhận phiên tra cứu/học tập trên ứng dụng trong khung giờ chiều tối (17:00 – 23:59).',
+    'Mỗi ngày hợp lệ tính tối đa 1 lần và yêu cầu không có sách đang quá hạn.',
+  ],
 };
 
 export default function AchievementDetailScreen({ route }: Props) {
@@ -86,21 +122,20 @@ export default function AchievementDetailScreen({ route }: Props) {
     outputRange: ['-22deg', '22deg'],
   });
 
+  const tips = HOW_TO_EARN[detail.code] || [];
+
   return (
     <ScrollView style={[styles.container, { backgroundColor: c.background }]} contentContainerStyle={styles.content}>
-      {/* Interactive 3D-ready / 2D Fallback Stage */}
+      {/* Interactive Stage */}
       <View
         style={[styles.stage, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}
         {...panResponder.panHandlers}
       >
-        <Image
-          source={detail.currentTier === 'diamond' ? EFFECT_ASSETS.blueRing : EFFECT_ASSETS.goldRing}
-          style={styles.stageGlow}
-          resizeMode="contain"
-        />
-        <Animated.View style={{ transform: [{ perspective: 800 }, { rotateY: spin }] }}>
-          <BadgeVisual code={detail.code} tier={detail.currentTier} status={detail.status} size={156} />
-        </Animated.View>
+        <View style={[styles.pedestalHalo, { borderColor: c.outlineVariant }]}>
+          <Animated.View style={{ transform: [{ perspective: 800 }, { rotateY: spin }] }}>
+            <BadgeVisual code={detail.code} tier={detail.currentTier} status={detail.status} size={148} />
+          </Animated.View>
+        </View>
         <Text variant="labelSmall" style={{ color: c.onSurfaceVariant, marginTop: 14 }}>
           Vuốt ngang để xoay huy chương
         </Text>
@@ -117,7 +152,11 @@ export default function AchievementDetailScreen({ route }: Props) {
         <View style={styles.metaRow}>
           <Chip compact>Tiến độ: {detail.currentValue}/{detail.targetValue}</Chip>
           {detail.bestStreak > 0 ? <Chip compact>Kỷ lục chuỗi: {detail.bestStreak}</Chip> : null}
-          <Chip compact>Phiên bản luật v{detail.definitionVersion}</Chip>
+          {detail.isSeasonal && detail.seasonConfig ? (
+            <Chip compact>
+              Mùa thi: {detail.seasonConfig.startDate} → {detail.seasonConfig.endDate}
+            </Chip>
+          ) : null}
         </View>
 
         {detail.currentTier ? (
@@ -126,6 +165,28 @@ export default function AchievementDetailScreen({ route }: Props) {
           </Button>
         ) : null}
       </View>
+
+      {/* How to Earn Guide */}
+      {tips.length > 0 ? (
+        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}>
+          <View style={styles.guideHeader}>
+            <MaterialCommunityIcons name="compass-rose" size={18} color={c.primary} />
+            <Text variant="titleSmall" style={{ fontWeight: '800', color: c.onSurface }}>
+              Hướng dẫn cách đạt được
+            </Text>
+          </View>
+          {tips.map((tip, idx) => (
+            <View key={idx} style={styles.tipRow}>
+              <Text variant="bodySmall" style={{ color: c.primary, fontWeight: '800' }}>
+                {idx + 1}.
+              </Text>
+              <Text variant="bodySmall" style={{ flex: 1, color: c.onSurfaceVariant, lineHeight: 19 }}>
+                {tip}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       {/* Tier Progression */}
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.outlineVariant }]}>
@@ -137,12 +198,16 @@ export default function AchievementDetailScreen({ route }: Props) {
           return (
             <View key={t.tier} style={styles.tierRow}>
               <View style={styles.tierLabelWrap}>
-                <Image source={TIER_GEM_ASSETS[t.tier]} style={styles.tierGem} resizeMode="contain" />
+                <MaterialCommunityIcons
+                  name={t.tier === 'diamond' ? 'diamond-stone' : 'medal'}
+                  size={20}
+                  color={TIER_COLOR[t.tier]}
+                />
                 <Text variant="bodyMedium" style={{ fontWeight: '700', color: reached ? '#16A34A' : c.onSurfaceVariant }}>
                   {t.tier.toUpperCase()}
                 </Text>
               </View>
-              <Text variant="bodySmall" style={{ color: c.onSurfaceVariant }}>
+              <Text variant="bodySmall" style={{ color: reached ? '#16A34A' : c.onSurfaceVariant, fontWeight: reached ? '700' : '400' }}>
                 Mục tiêu: {t.target} {reached ? '✓ Đã đạt' : ''}
               </Text>
             </View>
@@ -160,16 +225,18 @@ const styles = StyleSheet.create({
   stage: {
     borderRadius: 20,
     borderWidth: 1,
-    paddingVertical: 28,
+    paddingVertical: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  stageGlow: {
-    position: 'absolute',
-    width: 240,
-    height: 180,
-    opacity: 0.55,
+  pedestalHalo: {
+    width: 176,
+    height: 176,
+    borderRadius: 88,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(59, 130, 246, 0.05)',
   },
   card: {
     borderRadius: 16,
@@ -183,6 +250,16 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 4,
   },
+  guideHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tipRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
   tierRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -193,9 +270,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  tierGem: {
-    width: 22,
-    height: 22,
   },
 });

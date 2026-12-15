@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Chip, ProgressBar, Text, useTheme } from 'react-native-paper';
+import { ProgressBar, Text, useTheme } from 'react-native-paper';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { achievementApi } from '../../../api/achievement';
 import { PatronStackParamList } from '../../../navigation/types';
@@ -14,15 +14,15 @@ type Props = {
   navigation: StackNavigationProp<PatronStackParamList, 'Achievements'>;
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  LOCKED: 'Chưa mở khóa',
-  IN_PROGRESS: 'Đang tích lũy',
-  UNLOCKED: 'Đã mở khóa',
-  ACTIVE: 'Đang duy trì',
-  AT_RISK: 'Có nguy cơ',
-  PAUSED: 'Ân hạn chuỗi',
-  RECOVERED: 'Đã phục hồi',
-  EXPIRED: 'Đã kết thúc mùa',
+const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
+  LOCKED: { label: 'Chưa mở khóa', bg: '#E2E8F0', fg: '#475569' },
+  IN_PROGRESS: { label: 'Đang tích lũy', bg: '#DBEAFE', fg: '#1D4ED8' },
+  UNLOCKED: { label: 'Đã mở khóa', bg: '#DCFCE7', fg: '#15803D' },
+  ACTIVE: { label: 'Đang duy trì', bg: '#DCFCE7', fg: '#15803D' },
+  AT_RISK: { label: 'Có nguy cơ', bg: '#FEE2E2', fg: '#B91C1C' },
+  PAUSED: { label: 'Ân hạn chuỗi', bg: '#FEF3C7', fg: '#B45309' },
+  RECOVERED: { label: 'Đã phục hồi', bg: '#D1FAE5', fg: '#047857' },
+  EXPIRED: { label: 'Hết mùa', bg: '#F1F5F9', fg: '#64748B' },
 };
 
 export default function AchievementsScreen({ navigation }: Props) {
@@ -193,9 +193,22 @@ export default function AchievementsScreen({ navigation }: Props) {
                   <Text variant="titleSmall" style={{ fontWeight: '700', flex: 1, color: c.onSurface }}>
                     {item.name}
                   </Text>
-                  <Chip compact textStyle={{ fontSize: 10 }}>
-                    {STATUS_LABEL[item.status] || item.status}
-                  </Chip>
+                  <View
+                    style={[
+                      styles.statusPill,
+                      { backgroundColor: (STATUS_META[item.status] || STATUS_META.LOCKED).bg },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusPillText,
+                        { color: (STATUS_META[item.status] || STATUS_META.LOCKED).fg },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {(STATUS_META[item.status] || STATUS_META.LOCKED).label}
+                    </Text>
+                  </View>
                 </View>
 
                 <Text variant="bodySmall" numberOfLines={2} style={{ color: c.onSurfaceVariant }}>
@@ -280,7 +293,18 @@ const styles = StyleSheet.create({
   badgeHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
+  },
+  statusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    flexShrink: 0,
+  },
+  statusPillText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   progressWrap: {
     flexDirection: 'row',

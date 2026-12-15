@@ -4,9 +4,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Alert, Image, RefreshControl, ScrollView, StyleSheet, View, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Chip, Surface, Text, useTheme } from 'react-native-paper';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { borrowApi } from '../../../api/borrow';
 import { scheduleApi } from '../../../api/schedule';
+import { achievementApi } from '../../../api/achievement';
+import { useHighestTier } from '../../achievements/hooks/useHighestTier';
+import { invalidateAchievementOverview } from '../../achievements/hooks/useAchievementOverview';
+import { HomeAchievementCard } from '../../achievements/components/HomeAchievementCard';
+import { BadgeUnlockModal } from '../../achievements/components/BadgeUnlockModal';
 import { useAccessRealtime } from '../hooks/useAccessRealtime';
 import { useAuth } from '../../../context/AuthContext';
 import { triggerHaptic } from '../../../utils/haptics';
@@ -40,8 +45,16 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const theme = useTheme() as AppTheme;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { user, patron, isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
   const isStaffScanner = user?.role === 'admin' || user?.role === 'staff';
   const { events: accessEvents, status: accessWsStatus } = useAccessRealtime(isStaffScanner);
+  const {
+    overview: achievementOverview,
+    isLoading: achievementLoading,
+    isError: achievementError,
+    refetch: refetchAchievements,
+  } = useHighestTier();
+  const [dismissedUnlockIds, setDismissedUnlockIds] = useState<Record<string, true>>({});
 
   const today = toDateInput(new Date());
   const tomorrow = toDateInput(new Date(Date.now() + 86400000));
@@ -78,12 +91,41 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       if (isAuthenticated) {
         refetchBorrows();
         refetchSchedule();
+        if (!isStaffScanner) {
+          void refetchAchievements();
+        }
       }
-    }, [isAuthenticated, refetchBorrows, refetchSchedule]),
+    }, [isAuthenticated, isStaffScanner, refetchBorrows, refetchSchedule, refetchAchievements]),
   );
 
   const onRefresh = async () => {
-    await Promise.all([refetchBorrows(), refetchSchedule()]);
+    await Promise.all([
+      refetchBorrows(),
+      refetchSchedule(),
+      ...(!isStaffScanner ? [refetchAchievements()] : []),
+    ]);
+  };
+
+  const pendingUnlock = useMemo(() => {
+    if (isStaffScanner || !achievementOverview?.newlyUnlocked?.length) return null;
+    return (
+      achievementOverview.newlyUnlocked.find((n) => !dismissedUnlockIds[n.notificationId]) ?? null
+    );
+  }, [isStaffScanner, achievementOverview, dismissedUnlockIds]);
+
+  const pendingUnlockName = useMemo(() => {
+    if (!pendingUnlock || !achievementOverview?.items) return undefined;
+    return achievementOverview.items.find((i) => i.code === pendingUnlock.code)?.name;
+  }, [pendingUnlock, achievementOverview]);
+
+  const handleAcknowledgeUnlock = async (notificationId: string) => {
+    setDismissedUnlockIds((prev) => ({ ...prev, [notificationId]: true }));
+    try {
+      await achievementApi.acknowledge([notificationId]);
+      await invalidateAchievementOverview(queryClient);
+    } catch {
+      // Keep dismissed locally for current session
+    }
   };
 
   const [renewingId, setRenewingId] = useState<string | null>(null);
@@ -462,6 +504,15 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               </View>
             </View>
 
+            <HomeAchievementCard
+              overview={achievementOverview}
+              isLoading={achievementLoading}
+              isError={achievementError}
+              onPressAchievements={() => navigation.navigate('Achievements')}
+              onPressBadge={(code) => navigation.navigate('AchievementDetail', { code })}
+              onPressActionTarget={() => navigation.navigate('History')}
+            />
+
             <SectionCard
               title="Tham quan Thư viện 3D"
               icon="compass-outline"
@@ -551,6 +602,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           </>
         )}
       </ScrollView>
+      <BadgeUnlockModal
+        notification={pendingUnlock}
+        badgeName={pendingUnlockName}
+        onAcknowledge={handleAcknowledgeUnlock}
+      />
     </SafeAreaView>
   );
 }

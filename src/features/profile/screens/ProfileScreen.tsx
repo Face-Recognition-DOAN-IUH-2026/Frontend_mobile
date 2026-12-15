@@ -28,6 +28,9 @@ import { PatronTrustAssessment } from '../../../types';
 import { PatronFineItem, PaymentOrderResponse } from '../../../types/payment';
 import { GradientHeader, SectionCard } from '../../../theme/MobileDesignSystem';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
+import { useHighestTier } from '../../achievements/hooks/useHighestTier';
+import { AchievementTierPill } from '../../achievements/components/AchievementTierPill';
+import { AchievementShowcase } from '../../achievements/components/AchievementShowcase';
 import MobileVietQrPaymentModal from '../../../components/MobileVietQrPaymentModal';
 import { triggerHaptic } from '../../../utils/haptics';
 
@@ -96,6 +99,7 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
   const [payingFine, setPayingFine] = useState(false);
   const [qrPaymentOrder, setQrPaymentOrder] = useState<PaymentOrderResponse | null>(null);
   const [trustAssessment, setTrustAssessment] = useState<PatronTrustAssessment | null>(null);
+  const { overview: achievementOverview, highestTier, tierTheme, refetch: refetchAchievements } = useHighestTier();
 
   const loadFines = useCallback(async () => {
     try {
@@ -109,8 +113,9 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
     }
     if (String(user?.role || '').toLowerCase() === 'patron') {
       borrowApi.getMyTrust().then(setTrustAssessment).catch(() => setTrustAssessment(null));
+      void refetchAchievements();
     }
-  }, [user?.role]);
+  }, [user?.role, refetchAchievements]);
 
   useEffect(() => {
     void loadFines();
@@ -253,12 +258,29 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
             icon="account-circle"
             right={
               <TouchableOpacity onPress={handlePickAvatar} disabled={uploading} activeOpacity={0.7}>
-                <View style={styles.avatarWrapper}>
+                <View
+                  style={[
+                    styles.avatarWrapper,
+                    highestTier ? { borderColor: tierTheme.borderColor, borderWidth: 2.5, borderRadius: 28, padding: 2 } : null,
+                  ]}
+                >
                   {user?.avatar_url ? (
                     <Avatar.Image size={48} source={{ uri: user.avatar_url }} style={styles.avatar} />
                   ) : (
                     <Avatar.Text size={48} label={(displayName || user?.email || 'U').slice(0, 1).toUpperCase()} color="#FFFFFF" style={styles.avatar} />
                   )}
+                  {tierTheme.frameAsset ? (
+                    <View
+                      pointerEvents="none"
+                      style={{ position: 'absolute', width: 64, height: 64, top: -6, left: -6 }}
+                    >
+                      <Image
+                        source={tierTheme.frameAsset}
+                        style={{ width: 64, height: 64 }}
+                        resizeMode="contain"
+                      />
+                    </View>
+                  ) : null}
                   {uploading ? (
                     <View style={styles.avatarOverlay}>
                       <ActivityIndicator size="small" color="#fff" />
@@ -272,12 +294,21 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
               </TouchableOpacity>
             }
           >
-            {studentCode ? (
-              <View style={styles.heroPill}>
-                <MaterialCommunityIcons name="card-account-details" size={14} color="#FFFFFF" />
-                <Text style={styles.heroPillText}>MSSV: {studentCode}</Text>
-              </View>
-            ) : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+              {studentCode ? (
+                <View style={styles.heroPill}>
+                  <MaterialCommunityIcons name="card-account-details" size={14} color="#FFFFFF" />
+                  <Text style={styles.heroPillText}>MSSV: {studentCode}</Text>
+                </View>
+              ) : null}
+              {String(user?.role || '').toLowerCase() === 'patron' ? (
+                <AchievementTierPill
+                  tier={highestTier}
+                  unlockedCount={achievementOverview?.summary.unlocked ?? 0}
+                  totalCount={achievementOverview?.summary.total ?? 6}
+                />
+              ) : null}
+            </View>
           </GradientHeader>
 
           <Button
@@ -296,7 +327,17 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
           <SectionCard
             title="Thẻ Thư Viện Điện Tử"
             icon="smart-card-outline"
-            accentColor={theme.colors.primary}
+            accentColor={highestTier ? tierTheme.borderColor : theme.colors.primary}
+            right={
+              highestTier ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <MaterialCommunityIcons name={tierTheme.iconName} size={15} color={tierTheme.borderColor} />
+                  <Text variant="labelSmall" style={{ color: tierTheme.borderColor, fontWeight: '800' }}>
+                    {tierTheme.label}
+                  </Text>
+                </View>
+              ) : undefined
+            }
           >
             <View style={styles.digitalCardRow}>
               <View style={styles.digitalCardInfo}>
@@ -385,16 +426,30 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
             <SectionCard
               title="Thành tựu & Huy chương"
               icon="medal"
-              accentColor="#F59E0B"
+              accentColor={highestTier ? tierTheme.borderColor : '#F59E0B'}
+              right={
+                <Button mode="text" compact onPress={() => (navigation as any).navigate('Achievements')}>
+                  Xem tất cả
+                </Button>
+              }
             >
               <List.Item
-                title="Bộ sưu tập huy chương đọc sách"
+                title={
+                  highestTier
+                    ? `${tierTheme.label} • ${achievementOverview?.summary.unlocked ?? 0}/${achievementOverview?.summary.total ?? 6} huy chương`
+                    : 'Bộ sưu tập huy chương đọc sách'
+                }
                 description="Theo dõi chuỗi trả đúng hạn, tủ trưng bày và gợi ý hành động"
                 titleStyle={styles.itemTitle}
                 descriptionStyle={styles.itemDescription}
-                left={(props) => <List.Icon {...props} icon="trophy-award" color="#F59E0B" />}
+                left={(props) => <List.Icon {...props} icon="trophy-award" color={highestTier ? tierTheme.borderColor : '#F59E0B'} />}
                 right={(props) => <List.Icon {...props} icon="chevron-right" />}
                 onPress={() => (navigation as any).navigate('Achievements')}
+              />
+              <AchievementShowcase
+                items={achievementOverview?.showcase || []}
+                onPressBadge={(code) => (navigation as any).navigate('AchievementDetail', { code })}
+                onPressViewAll={() => (navigation as any).navigate('Achievements')}
               />
             </SectionCard>
           ) : null}
@@ -593,7 +648,16 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
           style={[styles.cardDialog, { backgroundColor: c.surface }]}
         >
           <Dialog.Content style={{ padding: 0 }}>
-            <View style={[styles.idCardContainer, { backgroundColor: c.primary }]}>
+            <View
+              style={[
+                styles.idCardContainer,
+                {
+                  backgroundColor: c.primary,
+                  borderWidth: highestTier ? 2.5 : 0,
+                  borderColor: tierTheme.borderColor,
+                },
+              ]}
+            >
               {/* Header */}
               <View style={styles.idCardHeader}>
                 <View style={styles.idLogoCircle}>
@@ -635,6 +699,14 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
                   <Text style={styles.idCardExpiry}>
                     Hạn dùng: {patron?.membership_expiry || patron?.membershipExpiry || 'Vô thời hạn'}
                   </Text>
+                  {highestTier ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 }}>
+                      <MaterialCommunityIcons name={tierTheme.iconName} size={13} color={tierTheme.borderColor} />
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: tierTheme.badgeTextColor }}>
+                        Thành viên {tierTheme.label}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               </View>
 
