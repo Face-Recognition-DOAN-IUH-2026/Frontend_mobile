@@ -85,7 +85,7 @@ export default function PatronTrustMeter({ assessment, compact = false }: Patron
         <View style={styles.factorsList}>
           {assessment.factors.map((f) => (
             <Text key={f.code} variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-              • {f.label} ({f.delta > 0 ? `+${f.delta}` : f.delta}đ): {f.detail}
+              • {f.label} ({f.delta === 0 ? 'Lưu ý' : `${f.delta > 0 ? `+${f.delta}` : f.delta}đ`}): {f.detail}
             </Text>
           ))}
         </View>
