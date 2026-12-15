@@ -15,6 +15,8 @@ import { OperatorPresenceGate } from '../../../components/OperatorPresenceGate';
 import { triggerHaptic } from '../../../utils/haptics';
 
 import { CONDITION_LABELS } from '../../../constants/copy';
+import PatronTrustMeter from '../../../components/PatronTrustMeter';
+import { PatronTrustAssessment } from '../../../types';
 
 interface ScannedBorrowItem {
   barcode: string;
@@ -43,6 +45,7 @@ export default function StaffBorrowScreen() {
   const [error, setError] = useState<string | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [activeCount, setActiveCount] = useState(0);
+  const [trustAssessment, setTrustAssessment] = useState<PatronTrustAssessment | null>(null);
   const [overdueCount, setOverdueCount] = useState(0);
   const [activeRecords, setActiveRecords] = useState<BorrowRecord[]>([]);
   const [borrowConfig, setBorrowConfig] = useState<{ max_borrow_books: number }>({ max_borrow_books: 3 });
@@ -56,7 +59,8 @@ export default function StaffBorrowScreen() {
     borrowApi.getBorrowConfig().then(setBorrowConfig).catch(() => setScanToast('Không thể tải cấu hình mượn sách, dùng mặc định'));
   }, []);
 
-  const remaining = borrowConfig.max_borrow_books - activeCount;
+  const effectiveMaxBooks = trustAssessment ? trustAssessment.recommended_max_books : borrowConfig.max_borrow_books;
+  const remaining = effectiveMaxBooks - activeCount;
   const canBorrow = remaining > 0 && overdueCount === 0;
 
   const performLookup = async (isbnInput: string) => {
@@ -289,6 +293,7 @@ export default function StaffBorrowScreen() {
         setActiveCount(0);
         setOverdueCount(0);
         setActiveRecords([]);
+        setTrustAssessment(null);
         return;
       }
       if (data.patron) {
@@ -297,6 +302,7 @@ export default function StaffBorrowScreen() {
         setActiveCount(data.total ?? 0);
         setOverdueCount(data.overdue_count ?? 0);
         setActiveRecords(data.records ?? []);
+        setTrustAssessment(data.trust_assessment || null);
         setScanToast(`Đã chọn độc giả: ${data.patron.full_name || data.patron.student_code}`);
       }
     } catch (err: any) {
@@ -334,6 +340,7 @@ export default function StaffBorrowScreen() {
     setActiveCount(0);
     setOverdueCount(0);
     setActiveRecords([]);
+    setTrustAssessment(null);
     setCameraReady(false);
     setError(null);
   };
@@ -360,15 +367,27 @@ export default function StaffBorrowScreen() {
       return;
     }
 
-    if (activeCount + validItems.length > borrowConfig.max_borrow_books) {
-      Alert.alert('Vượt quá giới hạn', `Tổng sách mượn sẽ là ${activeCount + validItems.length} cuốn, tối đa ${borrowConfig.max_borrow_books} cuốn`);
+    if (activeCount + validItems.length > effectiveMaxBooks) {
+      Alert.alert('Vượt quá giới hạn', `Tổng sách mượn sẽ là ${activeCount + validItems.length} cuốn, tối đa ${effectiveMaxBooks} cuốn theo Điểm Uy Tín hiện tại`);
+      return;
+    }
+
+    if (trustAssessment?.requires_extra_confirmation) {
+      Alert.alert(
+        'Xác nhận Điểm Uy Tín thấp',
+        `Độc giả đang ở mức Cảnh báo cao (${trustAssessment.trust_score}/100). Bạn xác nhận đã nhắc nhở độc giả trả sách đúng hạn?`,
+        [
+          { text: 'Hủy', style: 'cancel' },
+          { text: 'Đã nhắc & Tạo phiếu', onPress: () => submitSlip(validItems, true) },
+        ]
+      );
       return;
     }
 
     submitSlip(validItems);
   };
 
-  const submitSlip = async (items: ScannedBorrowItem[]) => {
+  const submitSlip = async (items: ScannedBorrowItem[], extraConfirmed = false) => {
     if (!items.length || !patronId) return;
     setIsCreating(true);
     try {
@@ -378,7 +397,11 @@ export default function StaffBorrowScreen() {
         book_id: item.book.id,
         copy_id: item.copy_id!,
       }));
-      const result = await borrowApi.confirmBorrowSlip({ patron_id: patronId, items: apiItems });
+      const result = await borrowApi.confirmBorrowSlip({
+        patron_id: patronId,
+        items: apiItems,
+        extra_confirmed: extraConfirmed,
+      });
       if (result.status === 'success') {
         Alert.alert('Thành công', result.message, [
           { text: 'OK', onPress: resetState },
@@ -478,6 +501,10 @@ export default function StaffBorrowScreen() {
           </View>
         ) : null}
       </SectionCard>
+
+      {patronId && trustAssessment ? (
+        <PatronTrustMeter assessment={trustAssessment} compact />
+      ) : null}
 
       {patronId ? (
         <View style={styles.statsRow}>

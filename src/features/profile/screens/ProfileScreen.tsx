@@ -22,6 +22,9 @@ import { useMobileTheme } from '../../../context/ThemeContext';
 import { AppTheme } from '../../../theme/DarkTheme';
 import { authApi } from '../../../api/auth';
 import { paymentApi } from '../../../api/payment';
+import { borrowApi } from '../../../api/borrow';
+import PatronTrustMeter from '../../../components/PatronTrustMeter';
+import { PatronTrustAssessment } from '../../../types';
 import { PatronFineItem, PaymentOrderResponse } from '../../../types/payment';
 import { GradientHeader, SectionCard } from '../../../theme/MobileDesignSystem';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
@@ -92,6 +95,7 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
   const [loadingFines, setLoadingFines] = useState(false);
   const [payingFine, setPayingFine] = useState(false);
   const [qrPaymentOrder, setQrPaymentOrder] = useState<PaymentOrderResponse | null>(null);
+  const [trustAssessment, setTrustAssessment] = useState<PatronTrustAssessment | null>(null);
 
   const loadFines = useCallback(async () => {
     try {
@@ -103,7 +107,10 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
     } finally {
       setLoadingFines(false);
     }
-  }, []);
+    if (String(user?.role || '').toLowerCase() === 'patron') {
+      borrowApi.getMyTrust().then(setTrustAssessment).catch(() => setTrustAssessment(null));
+    }
+  }, [user?.role]);
 
   useEffect(() => {
     void loadFines();
@@ -283,6 +290,8 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
           >
             Chỉnh sửa hồ sơ
           </Button>
+
+          {trustAssessment ? <PatronTrustMeter assessment={trustAssessment} /> : null}
 
           <SectionCard
             title="Thẻ Thư Viện Điện Tử"
